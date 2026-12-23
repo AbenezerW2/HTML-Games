@@ -372,12 +372,165 @@ test('A small stone between fixed ticks cannot tunnel through or hit twice',()=>
  assert.equal(p.rockCount,1);assert.ok(p.shake>.06&&p.hitSide===1);
 });
 
+// Monte Seco is isolated from the original race itineraries and their saves.
+const {canyon,canyonVibration,makeTraffic,advanceTraffic}=sim;
+const pass=makeRoute(canyon);
+test('Hard opens with a bend and chains 20 switchbacks exceeding 120 degrees',()=>{
+ assert.equal(pass.turns.length,41);
+ assert.equal(pass.turns[0].start,16);
+ assert.equal(pass.turns.filter(t=>Math.abs(t.sweep)>2*Math.PI/3).length,20);
+ assert.ok(pass.length>3700&&pass.drop>700);
+ assert.ok(pass.turns.every(t=>t.k<1/16));
+ for(let s=0;s<canyon.len;s++){
+  const p=pass.at(s),q=pass.at(s+1);
+  assert.ok(q.Z>p.Z&&q.Y<p.Y);
+  for(const x of [-1,1]){
+   const offset=13+pass.extra(s,x);
+   assert.ok(1-p.k*x*offset>.26);
+  }
+ }
+});
+test('Road markings and obstacles stay separate from Easy races',()=>{
+ assert.equal(pass.gates.length,0);
+ assert.equal(pass.spans.length,0);
+ for(const c of courses){
+  const road=makeRoute(c);
+  assert.ok(road.gates.length>15&&road.protectedEdge(100,-1)&&road.protectedEdge(100,1));
+  assert.deepEqual(makeTraffic(road,0),{cars:[],falls:[]});
+ }
+ const covered=Array.from({length:canyon.len},(_,s)=>s).filter(s=>pass.protectedEdge(s,1));
+ assert.ok(covered.length/canyon.len>.12&&covered.length/canyon.len<.19);
+ assert.ok(covered.every(s=>pass.at(s).k<0&&!pass.protectedEdge(s,-1)));
+});
+test('The new camera and rider vibration starts at 25 mph only on Hard',()=>{
+ const v=mph=>mph/2.236936;
+ assert.equal(canyonVibration(canyon,v(24.99)),0);
+ assert.ok(canyonVibration(canyon,v(25))>.1);
+ assert.ok(canyonVibration(canyon,v(30))>.6);
+ assert.equal(canyonVibration(canyon,v(55)),1);
+ for(const c of courses)assert.equal(canyonVibration(c,v(55)),0);
+});
+test('Coasting cannot steer, plant a glove or survive the first corner',()=>{
+ const p=rider();p.body.x=p.x=2.09;
+ for(let i=0;i<1200&&!p.body.free;i++){
+  integrate(p,pass,plain);
+  assert.equal(p.puck,0);assert.equal(p.steer,0);
+ }
+ assert.equal(p.falls,1);assert.ok(p.s<55&&p.s>30);
+});
+test('Unprotected shoulders send the body and board past the lip before recovery',()=>{
+ const p=rider();
+ p.s=p.body.s=982;p.x=p.body.x=5.02+pass.extra(982,1)-.01;
+ p.v=p.body.vs=14;p.yaw=.6;
+ integrate(p,pass,plain);
+ assert.equal(p.cause,'drop');
+ for(let i=0;i<100;i++)integrate(p,pass,plain);
+ assert.ok(p.body.drop<-.4&&p.board.drop<-.4);
+ assert.ok(p.body.x>6.4&&p.falls===1);
+ for(let i=0;i<140;i++)integrate(p,pass,plain);
+ assert.equal(p.body.free,0);assert.equal(p.body.drop,0);assert.ok(p.trafficGrace>0&&p.x>0&&p.x<3);
+});
+test('Opposing traffic on a bend slows, stays in lane and follows the road surface',()=>{
+ const world=makeTraffic(pass,52),car=world.cars[0],r=rider();
+ const tail=world.cars.at(-1),x=tail.s;
+ car.s=pass.turns[1].s+10;car.v=17;
+ let traveled=0,slowed=false;
+ for(let i=0;i<180;i++){
+  const old=pass.pos(car.s,car.x);
+  advanceTraffic(pass,world,r,()=>{});
+  assert.ok(car.s<car.prev&&car.x<0&&tail.x>0);
+  const now=pass.pos(car.s,car.x);
+  traveled+=Math.hypot(...old.map((a,j)=>a-now[j]));
+  slowed||=car.braking;
+ }
+ assert.ok(slowed&&tail.s>x);
+ assert.ok(Math.abs(traveled-car.spin*.337)<.15);
+});
+test('Holding the correct lane avoids the first car, either direction can knock you off',()=>{
+ for(const dir of [1,-1])for(const sameLane of [false,true]){
+  const world=makeTraffic(pass,2),car=world.cars.find(q=>q.dir===dir);
+  world.cars=[car];car.s=305;
+  const p=rider();p.s=p.body.s=302.75;p.x=p.body.x=sameLane?car.x:-car.x;
+  p.v=p.body.vs=18;
+  runRace(p,pass,plain,1,()=>{});
+  const log=[];for(let j=0;j<8;j++)advanceTraffic(pass,world,p,v=>log.push(v));
+  assert.equal(p.falls,+sameLane);assert.equal(log.length,+sameLane);
+  if(sameLane){assert.equal(p.cause,'traffic');assert.ok(p.body.free>0&&p.board.air)}
+ }
+});
+test('A motion sweep detects a crossing even if both sample endpoints are clear',()=>{
+ const world=makeTraffic(pass,4),p=rider(),q=world.cars[0];
+ q.s=100;p.s=105;p.previous={x:q.x,s:95};p.body.x=p.x=q.x;p.v=27;
+ advanceTraffic(pass,world,p,()=>{});
+ assert.equal(p.cause,'traffic');
+});
+test('Some runs have no rockfall and the two possible releases are far apart',()=>{
+ const counts=new Set(),sites=new Set();
+ for(let i=0;i<120;i++){
+  const a=makeTraffic(pass,i);
+  assert.deepEqual(a,makeTraffic(pass,i));
+  counts.add(a.falls.length);
+  for(const q of a.falls)sites.add(q.s);
+  if(a.falls.length>1)assert.ok(a.falls[1].s-a.falls[0].s>900);
+ }
+ assert.equal(sites.size>12,true);assert.deepEqual(counts,new Set([0,1,2]));
+});
+test('A rockfall gives advance warning, bounces, crosses the road and clears',()=>{
+ const world=makeTraffic(pass,0),q=world.falls[0],p=rider(),log=[];
+ world.cars=[];p.s=q.s-43;p.v=16;
+ advanceTraffic(pass,world,p,m=>log.push(m));assert.equal(q.age,-1);
+ p.s=q.s-37;
+ for(let i=0;i<600;i++)advanceTraffic(pass,world,p,m=>log.push(m));
+ assert.deepEqual(log,['Rockfall ahead']);assert.ok(q.done&&q.x>6&&q.bounces>1);
+});
+test('Riders clear of a rock stay upright while a direct hit causes a single fall',()=>{
+ for(const x of [.6,2.8]){
+  const world=makeTraffic(pass,0),q=world.falls[0],p=rider();
+  q.age=2.3;q.y=.4;q.vy=0;q.x=.6;
+  p.s=p.body.s=q.s;p.x=p.body.x=x;p.v=15;
+  advanceTraffic(pass,world,p,()=>{});
+  assert.equal(p.falls,x===.6?1:0);
+  if(p.falls)assert.equal(p.cause,'rockfall');
+ }
+});
+test('Discrete steering, braking and lane changes can finish a full live canyon run',()=>{
+ // Synthetic keyboard inputs for the test only. No route follower is attached to the player.
+ const r=rider(),world=makeTraffic(pass,1);
+ r.x=r.body.x=2.09;
+ let u,passed=0,peak=0;
+ for(let i=0;i<330/STEP&&!r.finish;i++){
+  const v=r.v,old=r.s;
+  if(i%12===0){
+   const overtaking=world.cars.some(c=>c.dir>0&&c.s-old<28&&c.s-old>-12);
+   const oncoming=world.cars.some(c=>c.dir<0&&c.s-old<41&&c.s-old>-6);
+   const rocks=world.falls.some(a=>a.age>=0&&!a.done&&a.s>old-1);
+   const goal=rocks?-1.91:oncoming?(overtaking?0:1.94):overtaking?-.27:1.85;
+   const p=pass.at(old+v*.197),k=p.k;
+   const a=k*v*v/(1-k*r.x)+p.b*9.81+2.51*(goal-r.x)-2.5*v*Math.sin(r.yaw);
+   let safe=30;
+   for(let t=0;t<=2.5;t+=.5){
+    const curve=Math.abs(pass.at(old+t*v).k);
+    safe=Math.min(safe,Math.sqrt(7.46/Math.max(.004,curve))+.8*t);
+   }
+   u={steer:Math.abs(a)>5.69?Math.sign(a):0,tuck:+(v<safe+.5),brake:+(v>safe+.5),slide:0};
+   if(v>safe+2.1)u={...u,slide:1,brake:0};
+  }
+  runRace(r,pass,u,i*STEP,()=>{});
+  advanceTraffic(pass,world,r,()=>{});
+  for(const q of world.cars)if(q.prev>=old&&q.s<r.s)passed++;
+  peak=Math.max(peak,v);
+ }
+ assert.ok(r.finish>0&&r.finish<300);
+ assert.ok(peak*2.236936>50&&passed>=5&&passed<=14);
+ assert.equal(r.falls,0);
+});
+
 const {before}=test;
 let T,g,road;
 before(async()=>{
  T=await three();
- const source=['ride','render','craft','skater','biomes','geology'].map(sourceBlock).join('\n');
- g=new Function('T','module',source+';const tune={steady:false};return {view,tune,seaMesh,Mesh,archipelago,coastX,escarpment,pilot,dot,sub,racerAsset,boardAsset,rider,courses,makeRoute,poseRider,poseBoard,integrate,STEP}') (T,undefined);
+ const source=['ride','render','craft','skater','biomes','geology','traffic'].map(sourceBlock).join('\n');
+ g=new Function('T','module',source+';const tune={steady:false};return {view,coachwork,roadWheel,tune,seaMesh,Mesh,archipelago,coastX,escarpment,pilot,dot,sub,racerAsset,boardAsset,rider,courses,makeRoute,poseRider,poseBoard,integrate,STEP}') (T,undefined);
  road=g.makeRoute(g.courses[0]);
 });
 const quiet={steer:0,slide:0,tuck:0,brake:0};
@@ -529,4 +682,38 @@ test('Switching to sunset lowers the sun without changing the camera or rider',(
  const sun=g.view(p,road,1.78,0,true,false);
  assert.ok(sun.sun[1]>0&&sun.sun[1]<noon.sun[1]);
  assert.deepEqual(noon.eye,sun.eye);assert.deepEqual(noon.lens,sun.lens);
+});
+
+test('Wobble is visible at 25 mph in the chase camera and responds to reduced motion',()=>{
+ function motion(c,mph,steady){
+  const r=g.rider(),route={...road,c,at:()=>({g:0,a:0,k:0}),pos:(s,x,h=0)=>[x,h,s]};
+  g.tune.steady=steady;r.v=mph/2.236936;r.x=0;
+  g.view(r,route,1.78,0,true,false);
+  let sum=0,last;
+  for(let i=0;i<90;i++){
+   r.s=i*r.v/60;
+   const v=g.view(r,route,1.78,i/60,false,false);
+   if(last)sum+=Math.abs(last.side[1]-v.side[1])+Math.abs(last.eye[0]-v.eye[0]);
+   last=v;
+  }
+  return sum;
+ }
+ const below=motion(canyon,24.9,false),onset=motion(canyon,25,false),full=motion(canyon,30,false);
+ assert.ok(onset>below*2&&full>onset);
+ assert.ok(full>motion(courses[1],30,false)*1.8);
+ assert.ok(full>motion(canyon,30,true)*4);
+ g.tune.steady=false;
+});
+test('The three car profiles have complete triangles and agree with the traffic footprints',()=>{
+ const models=makeTraffic(pass,0).cars.slice(0,3);
+ for(const q of models){
+  const m=g.coachwork(q.model,q.color),verts=m.data;
+  assert.equal(verts.length%21,0);assert.ok(verts.every(Number.isFinite));
+  let es=0,ex=0;
+  for(let i=0;i<verts.length;i+=7){
+   es=Math.max(es,Math.abs(verts[i+2]));ex=Math.max(ex,Math.abs(verts[i]));
+  }
+  assert.ok(Math.abs(es-q.half)<.09&&ex>1.1&&ex<1.225);
+ }
+ assert.ok(g.roadWheel().data.every(Number.isFinite));
 });

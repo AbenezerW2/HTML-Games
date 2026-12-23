@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#121728">
-<title>Afterglow · Rush</title>
+<title>Afterglow · Canyon</title>
 <style>*{box-sizing:border-box}
 :root{font-family:Arial,Helvetica,sans-serif;color:#fff8e6;--gold:#ffb037;--pad:clamp(18px,3.4vw,54px);--navy:#141a2d}
 [hidden]{display:none!important}
@@ -171,10 +171,23 @@ body.setup #meters{z-index:1}
 #action.slick,#pace.slick,#corner.slick{color:#99e6ff}
 #action.slick{font-weight:900}
 @media(max-height:785px){#options .toggle{padding:8px 0}}
+
+/* Match the course controls to the width of the launch button. */
+.difficulty{display:flex;align-self:center;width:min(100%,390px);background:#12132385;border:1px solid #ffe5b652;border-radius:11px;padding:4px;margin:0 0 2.3vh}
+.difficulty button{flex:1;border-radius:7px;font-size:14px;line-height:clamp(30px,4vh,42px);font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#fff7edcc}
+.difficulty button:hover{color:white;background:#fffcf212}
+.difficulty [aria-pressed=true]{background:var(--gold);color:#201924}
+#menu .chooser.canyon{justify-content:center}
+.canyon .info strong{font-style:italic}
+#menu .tag{margin-bottom:3vh}
+@media(max-aspect-ratio: 9/10){#menu .tag{margin-bottom:auto}}
+@media(max-height:580px){#menu .tag{margin:1.3vh 0 1.9vh}.difficulty{margin-bottom:1.8vh}.difficulty button{font-size:12px;line-height:26px}}
+@media(max-height:435px) and (orientation:landscape){#menu .tag{display:none}.difficulty{margin:1.7vh 0 1.5vh}.intro h1{width:min(41vh,90%)}}
+@media(max-height:335px){.intro h1{width:34vh}.intro .overline{display:none}}
 </style>
 </head>
 <body>
-<canvas id="slope" aria-label="Downhill longboard race"></canvas>
+<canvas id="slope" aria-label="Downhill longboarding"></canvas>
 <div id="shade"></div>
 <svg width="0" height="0" class="defs" aria-hidden="true"><defs>
 <symbol id="mount" viewBox="0 0 60 30"><path fill="currentColor" d="M0 28 27 1l5 9-19 18zm19 0L43 4l15 24H43L39 17 30 28z"/></symbol>
@@ -196,7 +209,7 @@ body.setup #meters{z-index:1}
 </nav>
 <section id="menu">
 <div class="intro">
-<div class="overline"><svg class="logo"><use href="#mount"/></svg> Downhill Racing</div>
+<div class="overline"><svg class="logo"><use href="#mount"/></svg> <span id="series">Canyon Run</span></div>
 <h1 aria-label="Afterglow"><svg viewBox="0 0 392 206" role="img" aria-label="Afterglow">
 <g transform="translate(46,3) skewX(-12)" fill="#fff8e6" fill-rule="evenodd">
 <path d="M0 96 20 0H62L74 96H46L45 79H31L28 96ZM33 60H44L42 21H40Z"/>
@@ -211,10 +224,14 @@ body.setup #meters{z-index:1}
 <path d="M151 28Q151 -1 191 -1Q231 -1 231 28V69Q231 98 191 98Q151 98 151 69ZM182 27V70Q182 78 191 78Q200 78 200 70V27Q200 19 191 19Q182 19 182 27Z"/>
 <path d="M234 0H263L265 65H267L278 0H305L310 65H312L320 0H352L333 96H298L292 47H290L280 96H245Z"/>
 </g></svg></h1>
-<p class="tag">Beat Kai from summit to valley.</p>
+<p class="tag" id="tagline">Two-way traffic. Watch for rockfalls.</p>
+<div class="difficulty" role="group" aria-label="Difficulty">
+<button type="button" id="easy" aria-pressed="false">Easy</button>
+<button type="button" id="hard" aria-pressed="true">Hard</button>
+</div>
 <div class="chooser">
 <button class="ico reverse" id="prev" aria-label="Previous course"><svg><use href="#chev"/></svg></button>
-<div class="info" aria-live="polite"><strong id="name">Bluewater</strong><span id="facts"></span></div>
+<div class="info" aria-live="polite"><strong id="name">Monte Seco</strong><span id="facts"></span></div>
 <button class="ico" id="next" aria-label="Next course"><svg><use href="#chev"/></svg></button>
 </div>
 <button id="start" class="primary"><b>Start ride</b><kbd>Space</kbd><span class="go"></span></button>
@@ -328,15 +345,31 @@ const itineraries=[
  [[36,124,-45],[22,114,58],[10,117,-63],[32,94,27],[28,85,64],[5,122,-63],[22,101,12],[75,94,-52],[19,122,64],[14,116,-59],[14,88,29],[9,81,-35],[23,103,58],[16,121,-67],[12,127,57],[20,109,-24],[32,92,12],[96,82,63],[14,119,-58],[12,118,63],[8,120,-57],[35,88,-13],[22,87,51],[10,125,-67],[25,117,43],[12,86,-30],[32,93,14],[13,95,-54],[16,125,63],[25,106,-15],[24,122,39]],
  [[52,124,51],[30,144,-47],[20,126,37],[48,131,-52],[34,137,55],[12,139,-59],[25,113,10],[87,102,-36],[42,141,56],[17,156,-62],[14,128,42],[29,93,-8],[43,104,-55],[21,161,59],[25,129,-47],[14,143,50],[34,108,3],[92,119,-52],[20,144,57],[8,151,-59],[25,138,44],[32,107,-30],[13,144,58],[33,152,-54],[23,108,13],[43,120,47],[26,144,-44]]
 ];
+// Monte Seco descends the rim, crosses three spurs and drops into the basin.
+// Bearings at opposite ends of a spur differ by up to 157 degrees.
+const canyonBends=[
+ [16,61,-69],[7,92,71],[10,89,-63],[6,65,19],[3,53,74],[9,92,-77],[13,85,60],
+ [19,78,-38],[4,49,-74],[8,88,74],[6,86,-66],[24,92,46],[8,59,-29],[13,74,72],
+ [7,92,-78],[5,92,79],[8,96,-76],[12,69,16],[5,53,67],[38,92,-54],[4,73,39],
+ [8,79,-72],[7,91,72],[12,95,-78],[8,86,59],[5,63,-23],[2,56,-72],[15,93,76],
+ [22,98,-52],[5,61,31],[6,43,76],[6,91,-76],[13,91,74],[4,74,-32],[8,53,-77],
+ [12,95,78],[8,91,-72],[4,83,65],[11,74,-38],[20,63,23],[7,51,-7]
+];
+const canyon={name:'Monte Seco',len:canyonBends.reduce((s,[g,d])=>s+g+d,58),alt:987,seed:1,rate:1.34,mean:.172,difficulty:'Hard',hard:true,tint:'#ffac43'};
+// The high-frequency chassis shake is a hard-mode effect, independent of impacts.
+function canyonVibration(c,v){
+ const above=v*2.236936-25;
+ return !c.hard||above<0?0:.16+.48*smooth(above/4)+.36*smooth(above/19);
+}
 function layout(c){
  const bends=[],spans=[],seeps=[];
  let s=0,from=0;
- for(const [gap,distance,degrees] of itineraries[c.seed]){
+ for(const [gap,distance,degrees] of (c.hard?canyonBends:itineraries[c.seed])){
   const start=s+gap,end=start+distance,to=degrees*PI/180;
   if(end>c.len-30)break;
   let sweep=to-from,peak=start+distance*.5,curvature=abs(sweep)*PI/(2*distance);
   if(gap>=70)spans.push({lo:s-12,hi:start+12,bridge:true});
-  if([3,11,19,25].includes(bends.length))spans.push({lo:start-8,hi:start+44,bridge:false});
+  if(!c.hard&&[3,11,19,25].includes(bends.length))spans.push({lo:start-8,hi:start+44,bridge:false});
   if(c.seed!==1&&[2,6,8,13,16,21,24].includes(bends.length)){
    // Leave a dry outside line. The runoff crosses the inside of the turn.
    seeps.push({s:round(start+distance*(.26+.075*noise(start))),x:sign(sweep)*.95});
@@ -357,6 +390,10 @@ function makeRoute(c){
   const q=s*c.rate;
   const roll=c.mean+.035*cos((q-49)/85)+.023*sin(q/52+.5)+.018*cos(q/25);
   const bend=abs(heading(s+.5)-heading(s-.5));
+  if(c.hard){
+   const chute=clamp(roll+.109-.157*smooth(bend/.041),.074,.343);
+   return mix(mix(.313,chute,smooth((s-14)/26)),.035,smooth((s-c.len+85)/108));
+  }
   const fall=clamp(roll+.073-.112*smooth(bend/.026),.049,.298);
   const dive=mix(.084,.345-.012*c.seed,smooth((s+20)/44));
   return mix(mix(dive,fall,smooth((s-42)/58)),.039,smooth((s-c.len+88)/111));
@@ -384,7 +421,7 @@ function makeRoute(c){
   const p=at(s);return [p.X+cos(p.a)*x,p.Y+height+x*p.b,p.Z-sin(p.a)*x];
  }
  // Align the flags with the apex line and keep them out of the approach to a drop.
- for(const b of bends)gates.push({s:round(b.s+min(10,b.distance*.073)),x:b.dir*(1.44+.54*noise(b.s))});
+ if(!c.hard)for(const b of bends)gates.push({s:round(b.s+min(10,b.distance*.073)),x:b.dir*(1.44+.54*noise(b.s))});
  // A narrow wet band running across mountain runoff. The renderer uses the same
  // station samples for reflectance, spray and the tire response.
  for(let i=0;i<samples.length;i++){
@@ -452,7 +489,13 @@ function makeRoute(c){
   const gust=sin(s*.087+c.seed*5.4)+.63*sin(s*.197+3.81)+.33*sin(s*.356);
   return (3.05*gust+2.24*sin(s*.029))*(1-air.cover)*(air.bridge?1.56:1);
  }
- return {at,pos,c,samples,gates,turns,spans,seeps,surface,runoff,wind,extra,shoulder,rocks,nearby,drop:-at(c.len).Y,length:at(c.len).L};
+ // Only the exposed side of selected left turns gets a steel barrier.
+ const rails=bends.filter((b,i)=>b.dir<0&&b.k>.025&&i%5!==2)
+  .map(b=>[round(b.s-b.distance*.22),round(b.s+b.distance*.25)]);
+ function protectedEdge(s,side){
+  return !c.hard||(side>0&&rails.some(([lo,hi])=>s>=lo&&s<hi));
+ }
+ return {protectedEdge,at,pos,c,samples,gates,turns,spans,seeps,surface,runoff,wind,extra,shoulder,rocks,nearby,drop:-at(c.len).Y,length:at(c.len).L};
 }
 function rider(bot=false){
  const board={mass:3.3,inertia:[.263,.281,.0185],contacts:[0,0,0,0],front:.5,load:0,film:0,grip:1.066,force:0,skid:0,wash:0,wetWheel:[0,0,0,0],gravel:[0,0,0,0],grit:0,rough:0,soft:0,rattle:0,berm:0,pitchRate:0,yawRate:0,s:0,x:bot?1.32:-1.32,v:0,yaw:0,tilt:0,tiltRate:0,wheel:0,heading:0,spin:0,
@@ -463,7 +506,7 @@ function rider(bot=false){
  return {board,body,get s(){return board.s},set s(q){board.s=q},get x(){return board.x},set x(q){board.x=q},
   get v(){return board.v},set v(q){board.v=q},get yaw(){return board.yaw},set yaw(q){board.yaw=q},
   steer:0,tuck:0,brake:0,slide:0,side:1,lean:0,slip:0,load:1,off:false,impact:0,top:0,finish:0,bot,lastGate:0,score:0,hits:0,
-  surface:{wet:0,cover:0,bridge:false,stone:false,kind:'asphalt'},accel:0,lateral:0,crosswind:0,buffet:0,stress:0,transfer:0,landing:0,reach:0,shake:0,instability:0,hitSide:0,rockHit:null,lastRock:-1,rockCount:0,cause:'',kick:0,hand:1,puck:0,jumpHeld:false,airTime:0,ready:0,falls:0,reset:0,launch:0};
+  surface:{wet:0,cover:0,bridge:false,stone:false,kind:'asphalt'},accel:0,lateral:0,crosswind:0,buffet:0,stress:0,transfer:0,landing:0,reach:0,shake:0,instability:0,hitSide:0,rockHit:null,lastRock:-1,rockCount:0,cause:'',kick:0,hand:1,puck:0,jumpHeld:false,airTime:0,trafficGrace:0,ready:0,falls:0,reset:0,launch:0};
 }
 // A loaded truck is a damped torsion spring. Both trucks feed the roll and yaw
 // moments. Off the ground all four contacts release, including the glove.
@@ -639,6 +682,11 @@ function dismount(r,v,sn,side,cause='rail'){
   a.vs=v*(cause==='rock'?.925:.81);a.vx=sn*v*.36-side*1.11;
   a.vy=.94+min(.68,v*.024);a.yawRate=.76*side;
   b.v=v*(cause==='rock'?.28:.53);b.vertical=1.24;b.spin=(r.hitSide||side)*6.1;
+  if(cause==='drop'){
+   // Carry momentum past the lip. No rebound from an invisible rail.
+   a.vx=clamp(sn*v,2.7,5.7);a.vy=.36;a.vs=v*.58;
+   b.v=max(5,v*.72);b.yaw=.63;b.vertical=.67;
+  }
  }
  b.contacts.fill(0);b.wetWheel.fill(0);b.gravel.fill(0);b.grit=b.soft=b.rough=b.berm=b.rattle=0;b.load=b.force=b.wash=b.skid=0;
  r.falls++;r.reset=0;r.reach=r.puck=a.palmLoad=0;r.landing=0;
@@ -700,7 +748,8 @@ function separated(r,road,dt){
  a.yawRate*=exp(-dt*(a.grounded?5:1.45));a.yaw+=dt*a.yawRate;
  a.s=min(road.c.len-.2,a.s+a.vs*dt);a.x+=a.vx*dt;
  const reach=railAt(road,a.s,a.x)-.31;
- if(abs(a.x)>reach){a.x=sign(a.x)*reach;a.vx*=-.24}
+ const cliff=r.cause==='drop';
+ if(!cliff&&abs(a.x)>reach){a.x=sign(a.x)*reach;a.vx*=-.24}
  b.vertical-=G*dt;b.height+=b.vertical*dt;b.pitch*=exp(-dt*14);
  if(b.height<=0){
   b.height=0;b.vertical=b.vertical< -1.15?-b.vertical*.34:0;b.air=b.vertical>0;
@@ -711,16 +760,24 @@ function separated(r,road,dt){
  b.s=min(road.c.len-.12,b.s+b.v*cos(b.yaw)*dt);
  b.x+=b.v*sin(b.yaw)*dt;b.yaw=clamp(b.yaw-p.k*b.v*dt,-1.06,1.06);
  const edge=railAt(road,b.s,b.x);
- if(abs(b.x)>edge){b.x=sign(b.x)*(edge-.02);b.yaw*=-.45;b.v*=.53}
+ if(!cliff&&abs(b.x)>edge){b.x=sign(b.x)*(edge-.02);b.yaw*=-.45;b.v*=.53}
  b.wheel+=b.v*dt/.044;
  r.surface=road.surface?.(a.s,a.x)??r.surface;
- r.reset=smooth((.29-a.free)/.25);
+ if(cliff){
+  const age=1.95-a.free;
+  a.x=min(a.x+min(1.84,age*2.14)*dt,12);
+  b.x=clamp(b.x,edge,13);
+  // The camera hangs over the road as the rider and loose deck drop away.
+  a.drop=-min(max(0,a.x-reach-.64)*.83,.5*G*max(0,age-.14)**2);
+  b.drop=-min(max(0,b.x-edge-.41)*.91,.5*G*max(0,age-.19)**2);
+ }
+ r.reset=cliff?smooth((.87-a.free)/.64):smooth((.29-a.free)/.25);
  if(a.free<=0){
-  const at=max(0,a.s-.4),line=clamp(a.x,-2.83,2.83),base=rider(r.bot);
-  Object.assign(b,base.board,{s:at,x:line,v:2.8});
-  Object.assign(a,base.body,{s:at,x:line,vs:2.8});
+  const at=max(0,a.s-.4),line=road.c.hard?2.08:clamp(a.x,-2.83,2.83),base=rider(r.bot);
+  Object.assign(b,base.board,{s:at,x:line,v:2.8,drop:0});
+  Object.assign(a,base.body,{s:at,x:line,vs:2.8,drop:0});
   r.steer=r.tuck=r.brake=r.slide=r.impact=r.lean=r.slip=r.airTime=0;
-  r.doll=null;r.instability=r.kick=r.shake=r.hitSide=0;r.cause='';r.stress=r.transfer=r.buffet=r.crosswind=0;r.load=1;r.off=false;r.accel=0;r.lateral=0;r.ready=.52;r.launch=0;
+  r.doll=null;r.instability=r.kick=r.shake=r.hitSide=0;r.cause='';r.stress=r.transfer=r.buffet=r.crosswind=0;r.load=1;r.off=false;r.accel=0;r.lateral=0;r.ready=.52;r.trafficGrace=1.32;r.launch=0;
  }
 }
 function balance(r,p,ds,lateral,accel,dt){
@@ -804,7 +861,7 @@ function integrate(r,road,u,dt=STEP){
  const p=road.at(r.s),v=r.v;
  const scale=max(.7,1-p.k*r.x),grade=(p.g-p.db*r.x)/scale,angle=atan(grade);
  const sn=sin(r.yaw),cs=cos(r.yaw),ds=v*cs*cos(angle)/scale;
- r.ready=max(0,r.ready-dt);r.reset=max(0,r.reset-dt*4.2);
+ r.trafficGrace=max(0,r.trafficGrace-dt);r.ready=max(0,r.ready-dt);r.reset=max(0,r.reset-dt*4.2);
  if(u.jump&&!r.jumpHeld&&a.grounded&&r.ready===0&&v>1.7){
   a.y=.002;a.vy=3.13;a.grounded=false;b.air=true;b.height=.003;b.vertical=2.46;
   // Convert wheel speed to the road coordinates before the final contact impulse.
@@ -849,7 +906,8 @@ function integrate(r,road,u,dt=STEP){
  const loss=clamp((abs(push)-available)/max(3.8,leverage));
  const over=clamp((v-18)/12),rough=(.33*b.grit+.65*b.rough+.42*b.soft)*clamp(v/12);
  const pulse=sin(r.s*1.126+sin(r.s*.407)*1.9)+.38*sin(r.s*1.733);
- r.buffet=(.29*over**2+.084*abs(r.crosswind)+rough+.52*b.wash)*pulse+.41*b.rattle;
+ const wobble=canyonVibration(road.c,v);
+ r.buffet=(wobble*.29+.29*over**2+.084*abs(r.crosswind)+rough+.52*b.wash)*pulse+.41*b.rattle;
  const demand=push+.47*r.buffet;
  const ground=a.grounded&&!b.air;
  const stiffness=clamp(1-.53*b.film-.36*b.grit-.18*b.soft,.26,1);
@@ -889,7 +947,11 @@ function integrate(r,road,u,dt=STEP){
   r.impact=1;dismount(r,v,sn,sign(b.x),'rut');return;
  }
  if(abs(r.x)>limit){
-  let side=sign(r.x);r.x=side*(limit-.012-.35*abs(dx)*(1-toi));
+  let side=sign(r.x);
+  if(road.c.hard&&!road.protectedEdge(r.s,side)){
+   r.impact=1;dismount(r,v,sn,side,side>0?'drop':'cut');return;
+  }
+  r.x=side*(limit-.012-.35*abs(dx)*(1-toi));
   r.v*=1-clamp(.29+abs(sn)*.76,.29,.65);
   r.yaw=-side*max(.11,abs(r.yaw)*.35);r.impact=1;
   if(v>8.7&&abs(sn)*v>3.12&&r.ready<=0)dismount(r,v,sn,side);
@@ -902,7 +964,7 @@ function runRace(r,route,controls,elapsed,notify){
  let prev=r.s,wasDown=r.body.free>0;
  integrate(r,route,controls);
  if(r.body.free||wasDown){
-  if(!r.bot&&!wasDown)notify(r.cause==='rock'?'Wheel caught':r.cause==='rut'?'Lost footing':'Wipeout','bump');
+  if(!r.bot&&!wasDown)notify(r.cause==='drop'?'Over the edge':r.cause==='cut'?'Hit the hillside':r.cause==='rock'?'Wheel caught':r.cause==='rut'?'Lost footing':'Wipeout','bump');
   if(!r.body.free)while(route.gates[r.lastGate]?.s<=r.s)r.lastGate++;
   return;
  }
@@ -956,7 +1018,84 @@ function contact(a,b,road){
  }
  resolve(a,1,ma);resolve(b,-1,mb);
 }
-if(typeof module!=='undefined')module.exports={courses,makeRoute,rider,pilot,integrate,runRace,contact,STEP,remember,interpolated};
+// Traffic advances in road coordinates on the fixed physics clock. Centreline
+// station isn't wheel travel on a banked switchback, especially in the inner lane.
+function makeTraffic(road,seed){
+ const cars=[],falls=[];
+ if(!road.c.hard)return {cars,falls};
+ const random=i=>noise(seed*1.273+i*57.16);
+ function car(s,dir,i){
+  const model=i%3,lane=dir*(2.02+.27*random(70+i));
+  const cruise=dir>0?9.7+random(20+i)*1.98:14.2+random(30+i)*4.3;
+  cars.push({s,prev:s,x:lane,dir,model,cruise,v:cruise,spin:0,braking:false,color:i%7,half:model===2?2.42:2.22});
+ }
+ // Opposing cars enter from the lower end throughout the run, including slow runs.
+ for(let s=127+40*random(1),i=0;s<11800;s+=770+random(50+i)*435,i++)car(s,-1,i);
+ car(188+83*random(9),1,17);car(963+234*random(10),1,19);
+ // Some days the slope holds. Avoid blind releases at the apex of a hairpin.
+ for(let [i,sites] of [[6,7,11,13],[24,27,28,35]].entries()){
+  if(random(101+i)>.49)continue;
+  const n=sites[floor(random(148+i)*sites.length)];
+  const b=road.turns[n],s=b.start-3+round(random(151+i)*6);
+  falls.push({s,x:-6.9,y:3.34,r:.32+.066*random(120+i),prev:-6.9,age:-1,done:false,rate:3.07+random(133+i)*.53});
+ }
+ return {cars,falls};
+}
+function advanceTraffic(road,world,r,notify,dt=STEP){
+ const alive=()=>!r.finish&&!r.body.free&&r.trafficGrace<=0;
+ if(r.trafficGrace>0&&r.reset>.91&&world.cars.some(q=>q.dir>0&&q.s>=r.s-21&&q.s<=r.s+4)){
+  // Rejoin beside a passing vehicle, outside both lanes' collision envelopes.
+  r.body.x=r.x=0;
+ }
+ const old=r.previous||r;
+ // Intersect the segment swept relative to the obstacle with its expanded bounds.
+ function crosses(item,hx,hs,ox,os){
+  const a=old.x-ox,b=old.s-os,dx=r.x-item.x-a,ds=r.s-item.s-b;
+  let enter=0,leave=1;
+  function axis(p,d,w){
+   if(abs(d)<1e-7)return abs(p)<=w;
+   const u=(-w-p)/d,v=(w-p)/d;
+   enter=max(enter,min(u,v));leave=min(leave,max(u,v));return enter<=leave;
+  }
+  return axis(a,dx,hx)&&axis(b,ds,hs);
+ }
+ function hit(q,cause){
+  const side=sign(q.x-r.x)||1;
+  r.impact=1;r.hitSide=side;
+  dismount(r,r.v,sin(r.yaw),side,cause);
+  if(cause==='traffic'){
+   r.body.vs*=q.dir<0?.16:.78;r.body.vx=-side*3.63;
+   r.board.v*=.44;r.board.yaw=-side*.87;
+  }
+  notify(cause==='traffic'?'Car collision':'Rockfall strike','bump');
+ }
+ for(const q of world.cars){
+  q.prev=q.s;
+  if(q.s< -45||q.dir>0&&q.s>road.c.len+58)continue;
+  const a=road.at(q.s),k=max(abs(a.k),abs(road.at(q.s+q.dir*13).k)),goal=min(q.cruise,sqrt(5.3/max(.001,k)));
+  q.braking=q.v>goal+.6;q.v+=clamp(goal-q.v,-3.6*dt,1.5*dt);
+  const arc=hypot(1-a.k*q.x,a.g-a.db*q.x);
+  q.s+=dt*q.v*q.dir/arc;q.spin+=q.v*dt/.337;
+  if(!alive()||min(q.prev-old.s,q.s-r.s)>4.2||max(q.prev-old.s,q.s-r.s)<-4.2)continue;
+  if(crosses(q,1.225+.19*abs(r.lean), (q.half+.43)/arc,q.x,q.prev))hit(q,'traffic');
+ }
+ for(const q of world.falls){
+  if(q.done)continue;
+  const gap=q.s-r.s;
+  if(q.age<0){
+   if(gap<9){q.done=true;continue}
+   if(!alive()||gap>clamp(r.v*2.34+4,24,56))continue;
+   q.age=0;q.vy=0;q.bounces=0;
+   notify('Rockfall ahead','stone');
+  }
+  q.prev=q.x;q.age+=dt;q.vy-=G*dt;q.y+=q.vy*dt;q.x+=dt*q.rate;
+  if(q.y<q.r){q.y=q.r;q.vy=-q.vy*.52;q.bounces++}
+  if(q.x>6.7){q.done=true;continue}
+  if(alive()&&q.y-q.r<1.48&&r.board.height+.055<q.y+q.r&&
+     crosses(q,q.r+.23,q.r+.44,q.prev,q.s))hit(q,'rockfall');
+ }
+}
+if(typeof module!=='undefined')module.exports={makeTraffic,advanceTraffic,canyon,canyonVibration,courses,makeRoute,rider,pilot,integrate,runRace,contact,STEP,remember,interpolated};
 
 // @module render
 'use strict';
@@ -1323,6 +1462,137 @@ function pavement(){
  return c;
 }
 
+// @module seco
+'use strict';
+// Set the basin below the last turn. Stepped rooflines carry the silhouette
+// at long range while the facade shader resolves glass and lit windows up close.
+function basin(render,y){
+ const m=new Mesh();
+ m.quad([-3800,y,-4000],[5300,y,-4000],[5300,y,7400],[-3800,y,7400],'996656',20);
+ function block(x,z,h,w,d,paint,roof=false){
+  let start=m.data.length;
+  m.box([x,y+h*.5,z],[w*.5,0,0],[0,h*.5,0],[0,0,d*.5],paint);
+  for(let i=start+6;i<m.data.length;i+=7)m.data[i]=21;
+  if(roof){
+   const top=y+h;
+   const cap=(r,a)=>m.box([x,top+a,z],[r*w,0,0],[0,a,0],[0,0,r*d],paint);
+   cap(.405,3.6);cap(.267,7.4);
+   if(h>270){
+    m.tube([x,top+14,z],[x,top+39,z],1.5,.41,'bbb6a7',6);
+    m.box([x,top+40,z],[1,0,0],[0,1,0],[0,0,1],'ff6443');
+   }
+  }
+ }
+ const ink=['39445a','7b6964','837e7a','4d5663','636374','535064','604f56'];
+ // Civic center beyond the outcrop, with low industrial blocks sprawling south.
+ for(let j=0;j<32;j++)for(let i=0;i<38;i++){
+  const n=j*311+i,f=k=>noise(n+38.72*k);
+  const x=424+j*78,z=-70+i*88;
+  if(x<800&&z<2540||f(11)<.24)continue;
+  const intensity=exp(-hypot(x-1210,z-2450)*.003);
+  const h=10+f(3)**2.4*(38+209*intensity);
+  block(x+f(4)*15,z+f(5)*12,h,26+34*f(1),28+33*f(6),ink[floor(f(2)*ink.length)],h>78);
+ }
+ for(const [i,[x,z,h,w]] of [[848,2650,167,52],[942,2582,213,62],[1022,2582,287,57],[1093,2531,225,51],
+  [1144,2496,318,64],[1175,2360,208,39],[1242,2460,247,55],[1303,2438,151,52],[1394,2381,274,62],
+  [1483,2334,195,66],[1615,2287,145,57],[1642,2204,175,49]].entries()){
+  block(x,z,h,w,w*.94,ink[i%ink.length],true);
+ }
+ for(let i=0;i<243;i++){
+  const x=75+noise(i+303.7)*516,z=2020+noise(806+i)*910;
+  if(x<346&&z<2580)continue;
+  block(x,z,12+noise(411+i)**2*27,15+noise(33+i)*25,25,ink[i%ink.length]);
+ }
+ // Use one distant batch for all of the city geometry.
+ // Smaller districts taper into the foothills beyond downtown.
+ for(let i=0;i<1070;i++){
+  const x=-236+noise(i*5.11)*3260,z=3206+noise(i*19.97)*1460;
+  if(terrainNoise(x*.002,z*.002)<.27)continue;
+  block(x,z,12+noise(i*27)**2*85,27+noise(i*5)*68,42,ink[i%ink.length]);
+ }
+ render.add(meshFrom(m.data),'city',-1e4,1e4,false);
+}
+function canyonDetails(m,road,lo,hi,ground){
+ const P=road.pos;
+ function point(s,dx,y){return P(s,5.17+road.extra(s,1)+dx,y)}
+ for(let s=lo;s<hi;s++){
+  if((s+17)%36===0&&s>0){
+   const p=(d,h,t=0)=>point(s+t,.42+d,h);
+   m.tube(p(0,-1.51),p(0,8.22),.143,.098,'694635',9);
+   m.beam(p(-1.21,7.67),p(1.21,7.67),.146,.156,'795341');
+   for(let side of [-1,1]){
+    m.beam(p(0,6.99),p(side*.79,7.65),.049,.041,'4a3932');
+    m.tube(p(0,1.42+side*.226),p(0,1.54+side*.226),.15,.15,'ffc44c',9);
+   }
+   for(let dx of [-1,0,1]){
+    const y=dx===0?8.54:7.98;
+    m.tube(p(dx,y-.36),p(dx,y),.064,.076,'2e3134',7);
+    for(let j=0;j<3;j++)m.tube(p(dx,y-j*.083),p(dx,y-j*.083+.034),.122,.122,'777671',6);
+    const wire=u=>add(blend(p(dx,y),p(dx,y,36),u),[0,-3.84*u*(1-u),0]);
+    for(let j=0;j<9;j++)m.beam(wire(j/9),wire((j+1)/9),.028,.028,'30262a');
+   }
+   if(s%108===19){
+    m.tube(p(.45,5.8),p(.45,6.72),.31,.31,'acaa9f',10);
+    m.tube(p(.45,6.68),p(.45,6.76),.344,.344,'696c75',10);
+    m.beam(p(0,5.98),p(.57,5.98),.12,.087,'5d4a39');
+   }
+  }
+  if(s%27===0&&s>10&&!road.protectedEdge(s,1)){
+   m.beam(point(s,0,-.07),point(s,0,.89),.072,.101,'dbd6bf');
+   m.beam(point(s,-.004,.65),point(s,-.004,.79),.086,.11,'fc782f');
+  }
+ }
+ // Yellow curve warning signs face approaching riders, before the braking zone.
+ for(const [i,b] of road.turns.entries()){
+  const s=round(max(5,b.start-12));
+  if(s<lo||s>=hi||i%3!==0)continue;
+  const p=(x,y,t=0)=>point(s+t,.12+x,1.84+y);
+  m.beam(p(0,-2.05,.09),p(0,.31,.09),.074,.075,'8c8880');
+  for(const [r,d,col] of [[.765,.035,'d6d2c5'],[.747,.02,'27212a'],[.701,0,'ffb31b']])
+   m.quad(p(-r,0,d),p(0,r,d),p(r,0,d),p(0,-r,d),col);
+  const k=b.dir,arrow=(x,y)=>p(k*x,y,-.016);
+  const ink='242028';
+  m.quad(arrow(-.199,-.351),arrow(-.085,-.351),arrow(-.085,-.085),arrow(-.199,-.085),ink);
+  const arc=(j,r)=>arrow(.106-r*cos(j*PI/24),-.086+r*sin(j*PI/24));
+  for(let j=0;j<12;j++)m.quad(arc(j,.305),arc(j,.191),arc(j+1,.191),arc(j+1,.305),ink);
+  m.tri(arrow(.092,-.022),arrow(.092,.346),arrow(.378,.162),ink);
+ }
+ // Streetlights mark the edge of town.
+ for(let s=road.c.len-49;s<road.c.len+104;s+=27){
+  if(s<lo||s>=hi)continue;
+  const p=(x,h)=>point(s,x,h);
+  m.tube(p(.56,-1.1),p(.56,6.4),.099,.063,'625b57',9);
+  m.beam(p(.56,6.3),p(-1.64,7.17),.11,.12,'625b57');
+  m.box(p(-1.67,7.14),[.334,0,0],[0,.067,0],[0,0,.183],'4b4950');
+  m.box(p(-1.68,7.046),[.286,0,0],[0,.044,0],[0,0,.151],'ffdc9b');
+ }
+ // High country communications masts stand on rocky shoulders.
+ for(const s of [292,1170,1747,3057]){
+  if(s<lo||s>=hi)continue;
+  const origin=ground(s,-41),at=(i,h)=>add(origin,mul([cos(TAU*i/3),0,sin(TAU*i/3)],2.4-h*.052)).map((v,j)=>v+(j===1?h:0));
+  for(let i=0;i<3;i++)for(let j=-1;j<10;j++){
+   const col=j%3?'bdbbb4':'a54a32',h=j*4;
+   m.beam(at(i,h),at(i,h+4),.24,.24,col);
+   m.beam(at(i,h),at(i+1,h+4),.126,.126,col);
+   m.beam(at(i,h),at(i+1,h),.12,.12,col);
+  }
+  m.tube(add(origin,[0,39,0]),add(origin,[0,46,0]),.127,.065,'54393b',7);
+ }
+}
+// Stiff leaves in a spiral rosette, muted green in shade and straw tips in sun.
+function yucca(seed){
+ const m=new Mesh();
+ for(let j=0;j<41;j++){
+  const a=j*2.39996+seed,u=j/41,r=.25+.67*(1-u)**.53,h=.17+.91*u+.19*noise(j+seed);
+  const at=(t,x)=>[r*cos(a)*t-x*sin(a),h*t+.38*t*(1-t)-.08,r*sin(a)*t+x*cos(a)];
+  const col=j%5?'69743f':'aaa14f';
+  m.tri(at(0,-.055),at(0,.055),at(.59,.042),'526034',11);
+  m.tri(at(0,-.055),at(.59,.042),at(.59,-.042),col,11);
+  m.tri(at(.59,-.042),at(.59,.042),at(1,0),tint(col,1.34),11);
+ }
+ return m;
+}
+
 // @module biomes
 'use strict';
 function terrainNoise(x,y){
@@ -1441,7 +1711,7 @@ function archipelago(m,level,map){
  map.needsUpdate=true;
 }
 function landscape(render,route){
- const id=route.c.seed,desert=id===1,coast=id===2;
+ const id=route.c.seed,desert=id===1,coast=id===2,hard=route.c.hard;
  // Forms three separate ridgelines with snow on flatter upper slopes.
  for(let layer=0;layer<3;layer++){
   const R=[7470,4820,3020][layer],resolution=layer===0?814:642;
@@ -1451,22 +1721,26 @@ function landscape(render,route){
    const n=ridgeNoise(line+sin(depth*.74)*.42,depth*.93);
    let amplitude=.065+.10*terrainNoise(a*3.9+id*3,layer*9.7)+.075*n;
    let crest=(.64+.72*ridgeNoise(a*4+83.67,13*layer))*amplitude;
-   if(desert)crest=mix(crest,round(crest*18.)/18.,.56)+.01*n;
+   if(desert&&!hard)crest=mix(crest,round(crest*18.)/18.,.56)+.01*n;
    const pass=exp(-((a-.514)**2)/.041);
    let high=crest-.029-layer*.069-.156*pass;
    const notch=exp(-((a-.531)**2)/.018);
    high=mix(high,min(.037-layer*.019,high),notch);
+   if(hard){
+    const crags=terrainNoise(a*3.12+layer*32,3.12);
+    high-=.018+smooth((a+.08)*1.54)*(.083+.066*layer+.041*crags);
+   }
    if(coast)high-=.043+.24*smooth((a+.03)*1.36);
    let y=R*(high-.49*(1-u)**2+.121*(n-.54)-.022*notch);
    return [sin(a)*r,y,cos(a)*r+1380];
   },3);
  }
  const level=coast?-route.c.alt:-route.drop-54,m=new Mesh();
- seaMesh(render,level,coast);
+ if(hard)basin(render,level);else seaMesh(render,level,coast);
  if(coast)archipelago(m,level,render.uniforms.reef);
  for(let side of [-1,1])for(let row=0;row<2;row++){
   relief(render,206,13,(i,j)=>{
-   let z=i*27-811,u=j/13,w=side<0?410:coast?2310:desert?755:846;
+   let z=i*27-811,u=j/13,w=side<0?410:coast?2310:hard?2170:desert?755:846;
    let hilly=ridgeNoise(i*.036,j*.099+row*63+id*31.4);
    let x=side*(w+row*466+u*(500+row*112)+218*terrainNoise(z*.0023,2.6*row)+64*hilly);
    const buttress=(ridgeNoise(i*.16+id*7,j*.38,4)-.61)*97;
@@ -1474,6 +1748,26 @@ function landscape(render,route){
    if(coast&&side>0)h-=96*(.5+.5*sin(z*.0044+row*2.46))+.22*(x-2600);
    return [x,h,z];
   },5,!coast&&!desert&&side===1&&row===0?level:null);
+ }
+ if(hard){
+  // Irregular distant foothills close off the far end of the street grid.
+  for(let k=0;k<2;k++)relief(render,247,17,(i,j)=>{
+   const u=j/17,x=i*21-1900,z=2810+k*804+1132*u+ridgeNoise(i*.04,u)*337;
+   const n=ridgeNoise(i*.032,u*1.4+k*8);
+   const h=level-103+sin(u*PI)**.8*(238+367*n+k*158+98*cos(x*.0041+k*1.76));
+   return [x,h,z];
+  },5);
+  // Long eroded spurs, separated by a saddle looking into the city.
+  for(let k=0;k<3;k++){
+   relief(render,256,19,(i,j)=>{
+    const u=j/19,z=i*17-710,saddle=smooth((z-656)/1102);
+    const x=306+295*k+u*482+64*ridgeNoise(i*.039,j*.081);
+    const wave=.61+.21*sin(z*.0063+k*4)+.34*ridgeNoise(z*.003,k*16.7+u);
+    const edge=max(0,sin(PI*u));
+    const h=level-71+edge**.8*((435-k*88)*(1-.89*saddle)*wave+82+56*ridgeNoise(z*.025,u*3.5));
+    return [x,h,z];
+   },5);
+  }
  }
  if(coast){
   for(let i=0;i<23;i++){
@@ -1485,7 +1779,7 @@ function landscape(render,route){
    m.tri([x-.32*h,y+1.5,z],[x+.32*h,y+1.5,z],[x+.47*h,y+1.99,z],'ffceac');
   }
  }
- if(desert)for(let i=0;i<22;i++){
+ if(desert&&!hard)for(let i=0;i<22;i++){
   let x=505+noise(i)*536,z=170+i*147,h=265+noise(i*41)*296,w=37+noise(i+.33)**1.46*142;
   let prev;
   for(let [t,f] of [[-.1,2.3],[.32,1.53],[.45,.94],[.54,.78],[.6,.84],[.73,.72],[.87,.67],[.948,.64],[.969,.61],[.982,.52],[1,.52],[1.002,0]]){
@@ -1567,6 +1861,12 @@ function greenery(render,route,ground,lo,hi,rocks){
  };
  function tree(s,x,h,n,distant=false){
   const base=ground(s,x),f=noise(n+8),t=.81+.39*noise(n*3),rot=n*151.199,xmas=f>.936,variant=n%3;
+  if(route.c.hard){
+   if(n===360||n===397||f>.912&&s>90)put('fan'+variant,()=>palmTree(variant),base,.63+f*.51,rot,t,212);
+   else if(f>.38)put('yucca'+variant,()=>yucca(variant),base,h*.395,rot,t,90);
+   else put('sage',()=>tuft(7),base,h*.57,rot,t,146);
+   return;
+  }
   if(dry){put('cactus'+variant,()=>cactus(variant),base,h/4,rot,t,185);return}
   if(shore){put('palm'+variant,()=>palmTree(variant),base,h/9,rot,t,184);return}
   const key=xmas?4:variant;
@@ -1586,7 +1886,7 @@ function greenery(render,route,ground,lo,hi,rocks){
     const outcrop=side<0&&s>86&&terrainNoise(s*.039,1.48)>.53;
     if(!clearing&&f(9)>(outcrop?.46:side<0?.11:.31))tree(t,side*x,h,n);
    }
-   if(side<0&&s>42){
+   if(side<0&&(route.c.hard||s>42)){
     if(s%4===0&&f(26)>.22){
      const x=9.78+f(11)*4.41,amount=terrainNoise(s*.039,1.48);
      const size=min(x-5.82,.78+amount*(1.3+2.4*f(302))+f(509)*1.7);
@@ -1619,6 +1919,20 @@ function greenery(render,route,ground,lo,hi,rocks){
     let k=dry?7:shore?2:13;
     put('bush'+k,()=>tuft(k),ground(t,side*(6.23+f(32)*3.6)),.59+1.15*f(13),n,.86+.28*f(12),118);
    }
+   if(route.c.hard){
+    const patch=terrainNoise(.057*s,side+8);
+    for(let j=0;j<7;j++){
+     const x=side*(5.33+f(44+j)**1.43*(6+12*patch));
+     const k=f(j+6)>.82?7:f(j+196)>.52?4:5;
+     put('straw'+k,()=>tuft(k),ground(s+f(j+395),x),.6+f(334+j)*1.35,n+j*4,.62+.47*f(481+j),78);
+    }
+    for(let j=0;j<4;j++){
+     let z=s+(j+.9*f(j+18))/4,x=side*(4.56+.41*f(j+44));
+     const pt=ground(z,x),h=.32+.58*patch+f(j+90)*.36;
+     put('wild',blades,pt,h,n+41*j,.84,28,false);
+     if(j<2)put('seedheads',()=>tuft(5),pt,h*.74,n+12*j,.8+.31*f(30+j),57);
+    }
+   }
    if(!dry&&side<0)for(let j=0;j<6;j++){
     const d=6.3+f(j+384)*7.7;
     put('field',()=>tuft(4),ground(s+f(j+22),-d),.66+1.31*f(68+j),n+j*3,.52+.51*f(56+j),71);
@@ -1627,18 +1941,18 @@ function greenery(render,route,ground,lo,hi,rocks){
     const d=4.96+.43*f(j+840);
     put('grass4',()=>tuft(4),ground(s+(j+.42*f(j+230))/3,d*side),.63+.54*f(787+j),n+j*3,.61+.42*f(36+j),61);
    }
-   for(let j=0;j<(dry?4:9);j++){
+   for(let j=0;j<(route.c.hard?13:dry?4:9);j++){
     let a=t+f(j+185)-.5;
     let d=4.68+f(98+j)**1.11*(j<6?1.44:3.62);
     let h=(d<5.2?.31:.52)+f(j+114)*(.54+smooth((d-5)/2)*.73);
     h*=.85+.28*terrainNoise(s*.41,side*45);
-    let k=dry?15:f(35+j)<.079?6:f(33+j)<.185?5:4;
-    if(dry)h*=.71;
+    let k=route.c.hard?(f(27+j)<.075?6:f(192+j)<.24?4:15):dry?15:f(35+j)<.079?6:f(33+j)<.185?5:4;
+    if(dry)h*=route.c.hard?1.08:.71;
     // Keep a visible opening around the loose stones in the grass.
     const verge=d+route.extra(a,side)*smooth((d-4.68)/.72);
     if(route.nearby(a)?.some(v=>abs(v.s-a)<v.rz+.23&&abs(v.x-side*verge)<v.rx+.13))h*=.21;
     put('grass'+k,()=>tuft(k),ground(a,side*d),h,n*3+j*41,.78+.42*f(j+83),61);
-    if(!dry&&j<2)put('blades',blades,ground(a,side*d),h,n+j,.62+.33*f(j+202),24,false);
+    if((!dry||route.c.hard)&&j<2)put('blades',blades,ground(a,side*d),h,n+j,.62+.33*f(j+202),24,false);
    }
   }
  }
@@ -1962,6 +2276,7 @@ function buildMountain(render,route){
   if(d<=0){point[1]+=w>EDGE?route.shoulder(s,X).height:0;return point}
   let bluff=(side<0?-.26+.99*smooth((s-44)/145)+.16*sin(s/44):-.83+.15*sin(s/68));
   if(side<0&&id===1)bluff*=1.85;
+  if(c.hard&&side<0)bluff=max(bluff,.83+.31*cos(s/26));
   let dip=clamp(d/18),h=min(d,74)*bluff*(1-f*.66)+dip*(1.5*sin(s/9)+.52*cos(s/3)+.35*sin(s*d));
   if(side<0)h-=max(0,d-82)*.44;
   if(side>0)h-=.045*d*min(d,11);
@@ -1979,12 +2294,18 @@ function buildMountain(render,route){
    const land=-c.alt+falloff+min(0,distance*.74)+crag*min(34,abs(distance)*.47);
    point[1]=mix(point[1],land,smooth((w-13)/min(54,width*.45)));
   }
+  if(c.hard&&side>0&&w>38){
+   const rock=p.Y-84-(w-38)*.98+66*ridgeNoise(s*.017,w*.019);
+   const basin=-route.drop-68+39*terrainNoise(s*.01,w*.02);
+   point[1]=mix(point[1],max(basin,rock),smooth((w-38)/103));
+   if(w>340)point[1]=mix(point[1],-route.drop-91,smooth((w-340)/140));
+  }
   for(let b of route.spans)if(b.bridge&&s>b.lo&&s<b.hi){
    point[1]-=smooth(min(s-b.lo,b.hi-s)/17)*smooth(d/6)*71;
   }
   return point;
  }
- landmarks(render,route);
+ if(!c.hard)landmarks(render,route);
  bakeValley(route,ground,render.uniforms.bounce.value);
  // Build the road shelf in sections so the GPU can skip geometry behind the rider.
  for(let lo=-48;lo<c.len+120;lo+=56){
@@ -2032,6 +2353,7 @@ function buildMountain(render,route){
    return [...p,tilt(N[0]),tilt(N[2])];
   }
   greenery(render,route,plant,lo,hi,woods);
+  if(c.hard)canyonDetails(fixtures,route,lo,hi,plant);
   for(const rock of route.rocks)if(rock.s>=lo&&rock.s<hi)shoulderStones(woods,route,rock);
   const railPoint=(z,x,h)=>pos(z,x+sign(x)*route.extra(z,x),h);
   function strip(s,e,l,r,h,color,kind=18){
@@ -2051,17 +2373,20 @@ function buildMountain(render,route){
    }
    for(let [u,x] of [[0,-4.4],[1,-4.4],[1,4.4],[0,-4.4],[1,4.4],[0,4.4]])
     m.vertex(pos(s+u,x),[x,s+u,route.runoff(s+u)],1);
-   if(s%9>=0&&s%9<4||s<0&&abs(s)%9<4){
+   if(c.hard){
+    for(let k of [-1,1])strip(s,s+1,k*.059,k*.173,.019,'ffc638');
+    if(s%7===0)fixtures.box(pos(s,0,.038),[.043,0,0],[0,.023,0],[0,0,.057],'ffae31');
+   }else if(s%9>=0&&s%9<4||s<0&&abs(s)%9<4){
     strip(s,s+1,-.081,.081,.012,'ffca63');
    }
    for(let side of [-1,1]){
     strip(s,s+1,side*4.03,side*4.16,.013,cream);
     const k=at(s).k;
     if(route.surface(s,0).bridge&&s%12===0)strip(s,s+.068,0,side*4.37,.019,'453e3a');
-    if(abs(k)>.010&&sign(k)===side)
+    if(!c.hard&&abs(k)>.010&&sign(k)===side)
      strip(s,s+1,side*4.17,side*4.4,.014,s%4<2?cream:pal.stripe);
-    guard(woods,s,side,railPoint);
-    if(s%9===0&&-k*side>.013){
+    if(route.protectedEdge(s,side))guard(woods,s,side,railPoint);
+    if(s%(c.hard?17:9)===0&&-k*side>(c.hard?.029:.013)){
      let p=(u,v)=>railPoint(s,side*(5.58+u),v);
      fixtures.beam(railPoint(s+.081,side*5.58,-.42),railPoint(s+.081,side*5.58,1.38),.066,.08,post);
      fixtures.quad(p(-.47,.97),p(.47,.97),p(.47,1.89),p(-.47,1.89),'2a2725');
@@ -2070,7 +2395,7 @@ function buildMountain(render,route){
      for(let j of [-1,1])fixtures.quad(railPoint(s-.025,side*5.22,1.43),railPoint(s-.025,side*5.57,1.43),railPoint(s-.025,side*5.94,1.43+.407*j),railPoint(s-.025,side*5.59,1.43+.407*j),'232334');
     }
    }
-   if(s===8||s===c.len){
+   if(!c.hard&&(s===8||s===c.len)){
     for(let j=0;j<3;j++)for(let i=0;i<26;i++)
      strip(s+j*.325,s+(j+1)*.325,-4.03+i*.31,-4.03+(i+1)*.31,.021,(i+j)%2?'232636':cream);
    }
@@ -2090,7 +2415,7 @@ function buildMountain(render,route){
     fixtures.quad(p(0,0),p(.44,1.1),p(.65,1.1),p(.21,0),'ffc353',4);
    }
   }
-  if(lo<=c.len&&hi>c.len){
+  if(!c.hard&&lo<=c.len&&hi>c.len){
    for(let side of [-1,1]){
     fixtures.tube(pos(c.len,side*4.76),pos(c.len,side*4.76,5.28),.16,.16,'1b2b38');
    }
@@ -2259,7 +2584,7 @@ function boardAsset(mat,bot){
  return {root,deck,trucks,wheels};
 }
 function poseBoard(model,r,road,show){
- const b=r.board,p=road.at(b.s),base=road.pos(b.s,b.x,b.height+.003+b.berm+abs(b.rattle)*.012);
+ const b=r.board,p=road.at(b.s),base=road.pos(b.s,b.x,b.height+.003+(b.drop||0)+b.berm+abs(b.rattle)*.012);
  const f=unit([sin(p.a),-p.g,cos(p.a)]),u=unit(cross(f,[cos(p.a),p.b,-sin(p.a)]));
  const flat=basis(base,...axes(f,u));
  const frame=rotateBasis(flat,b.yaw+b.heading+(show?-.31:0));
@@ -2450,7 +2775,7 @@ function poseRider(m,r,road,board,t,show){
  const {body:a,board:b}=r,free=a.free>0,fall=free?smooth((1.95-a.free)/.53):0;
  const pad=free||show?0:r.reach,load=pad*r.hand,braceDown=smooth(pad/.86);
  const settle=free?smooth((1.58-a.free)/.77):0;
- const p=road.at(a.s),base=road.pos(a.s,a.x,free?0:b.berm*.58);
+ const p=road.at(a.s),base=road.pos(a.s,a.x,free?(a.drop||0):b.berm*.58);
  const tangent=unit([sin(p.a),-p.g,cos(p.a)]),normal=unit(cross(tangent,[cos(p.a),p.b,-sin(p.a)]));
  let floorAx=basis(base,...axes(tangent,normal));
  const line=rotateBasis(floorAx,a.yaw+(show?-.31:0));
@@ -2615,21 +2940,22 @@ function view(r,road,aspect,time,menu,low,arrival=0){
   rig=null;
   eye=[-.33+.22*sin(time*.19),mobile?3.03:2.74,mobile?-4.43:-3.54];
   heading=mobile?.139:.038+.022*sin(time*.19);
-  pitch=mobile?.244:.225+.005*sin(time*.45);fy=mobile?1.31:1.81;
+  pitch=mobile?(road.c.hard?.308:.244):.225+.005*sin(time*.45);fy=mobile?1.31:1.81;
  }else{
   const g=aimRig(r,road,time,fell,low,station),speed=clamp(r.v/30);
   const intensity=tune.steady?.105:1;
-  const pressure=fell?0:smooth((r.v-8)/15);
+  const onset=fell?0:canyonVibration(road.c,r.v);
+  const pressure=fell?0:road.c.hard?onset:smooth((r.v-8)/15);
   const weave=clamp(r.buffet,-1,1);
   // Spatial frequencies follow terrain travelled. The chassis tremor, slow
   // pressure oscillation and a damped impact response have independent phases.
   const slap=sin(station*1.34+.41*sin(station*.55))+.47*sin(station*2.69);
   const sway=sin(time*9.1+.46*sin(time*3.7))+.39*sin(time*15.27+station*.193);
   const chatter=.56*r.board.rattle+.42*weave;
-  const rumble=intensity*(.001*speed+.0081*pressure+.005*r.stress+.017*r.board.wash);
+  const rumble=intensity*(.001*speed+.0081*pressure+.0068*onset+.005*r.stress+.017*r.board.wash);
   const shock=intensity*((fell?.019:.061*r.impact)+r.landing*.073+.065*r.shake);
   const jolt=(rumble*slap+shock*cos(time*41)+intensity*.024*chatter);
-  const swing=intensity*pressure*(sway*.038+weave*.055)+shock*sin(time*34)*.87;
+  const swing=intensity*pressure*(sway*(.038+.033*onset)+weave*.055)+shock*sin(time*34)*.87;
   const outside=railAt(road,station-4,g.side)-.52;
   const lateral=clamp(g.side+swing,-outside,outside);
   const base=station-max(2.91,g.distance)/max(.86,1-p.k*lateral);
@@ -2641,7 +2967,8 @@ function view(r,road,aspect,time,menu,low,arrival=0){
   const offset=clamp(Math.atan2(sin(g.yaw-axis),cos(g.yaw-axis))*.664+.076*p.k*r.v,-.218,.218);
   heading=axis+offset+rumble*.32*cos(39*time)+shock*.39*sin(time*27)+intensity*(weave*.009+.038*r.kick);
   pitch=g.pitch+jolt*.31+intensity*(.031*r.landing+.029*(1-r.load)+.0037*sway*pressure+.025*r.shake);
-  roll=g.bank+rumble*.49*sin(31*time)+shock*.58*cos(27*time)+intensity*(weave*.022+.014*pressure*sway+.034*r.kick);
+  if(fell&&r.cause==='drop')pitch+=.323*smooth((1.95-r.body.free)/1.48);
+  roll=g.bank+rumble*.49*sin(31*time)+shock*.58*cos(27*time)+intensity*(weave*.022+(.014+.014*onset)*pressure*sway+.034*r.kick);
   fy=clamp(g.lens-shock*.41-.01*pressure*intensity*sway,1.096,2.37);
   if(mobile){fy*=.80;eye[0]+=(1-smooth(r.s/50))*.71;}
   if(arrival>0){
@@ -2923,6 +3250,19 @@ class Drift {
   this.index=(this.index+1)%this.capacity;
  }
  clear(){this.buffer.array.fill(0);this.buffer.needsUpdate=true}
+ rockfall(road,q,time){
+  const burst=q.bounces!==q.lastBounce&&q.bounces<4;
+  q.lastBounce=q.bounces;
+  if(!burst&&this.rand()>.29)return false;
+  const p=road.at(q.s),origin=road.pos(q.s,q.x,max(.07,q.y-q.r));
+  for(let j=0;j<(burst?27:2);j++){
+   const x=this.rand()*4.8-.51,z=(this.rand()-.5)*4.3;
+   const vel=[x*cos(p.a)+z*sin(p.a),.46+this.rand()*2.29,z*cos(p.a)-x*sin(p.a)];
+   this.emit(origin,vel,time,.25+this.rand()*.67,mul([.87,.667,.452],.64+this.rand()*.37),-.08-this.rand()*.225);
+  }
+  this.buffer.needsUpdate=true;
+  return burst;
+ }
  step(r,road,time){
   const v=r.v,rand=()=>this.rand(),b=r.board,wet=max(...b.wetWheel),grit=b.grit>.03,p=road.at(r.s);
   if(r.rockHit){
@@ -2963,6 +3303,164 @@ class Drift {
  render(rr,c,v){this.u.boardSpeed.value=v;rr.autoClear=false;rr.render(this.scene,c);rr.autoClear=true}
 }
 
+// @module traffic
+'use strict';
+// In model space +Z is the nose. Each profile is a chamfered body section.
+// The roofline, glasshouse and wheelbase distinguish a fastback, wagon and pickup.
+function coachwork(model,swatch){
+ const m=new Mesh(),truck=model===2,estate=model===1,end=truck?2.42:2.22;
+ const paint=['ca351c','2d5e7e','e2cfaa','efeee0','465555','bd7526','295351'][swatch];
+ const trim='202129',black='10131a',silver='b0b4b5',glass='213346',cream='ffead6';
+ function box(x,y,z,w,h,d,c,k=0){
+  const start=m.data.length;
+  m.box([x,y,z],[w*.5,0,0],[0,h*.5,0],[0,0,d*.5],c);
+  if(k)for(let i=start+6;i<m.data.length;i+=7)m.data[i]=k;
+ }
+ function shell(rows,c,k){
+  let prev;
+  for(const [y,w,back,front,r] of rows){
+   const ring=[[-w,back+r],[-w+r,back],[w-r,back],[w,back+r],[w,front-r],[w-r,front],[-w+r,front],[-w,front-r]].map(([x,z])=>[x,y,z]);
+   for(let j=0;j<8;j++){
+    const l=(j+1)%8;
+    if(prev)m.quad(prev[j],prev[l],ring[l],ring[j],c,k);
+    if(!prev||rows.at(-1)[0]===y)m.tri(ring[j],ring[l],[0,y,(front+back)*.5],c,k);
+   }
+   prev=ring;
+  }
+ }
+ const belt=truck?1.075:estate?1.01:.912,roof=truck?1.785:estate?1.64:1.412;
+ const rear=truck?-.74:estate?-2.023:-1.78,back=truck?-.66:estate?-1.79:-1.05;
+ const nose=truck?.65:.39;
+ shell([[.187,.804,-end+.16,end-.19,.19],[.29,.92,-end,end,.154],[.414,.936,-end,end,.149]],trim,0);
+ shell([[.358,.918,-end+.054,end-.047,.177],[.529,.961,-end,end,.18],[belt-.108,.958,-end+.042,end-.054,.138],[belt,.866,-end+.095,end-.187,.166]],paint,41);
+ shell([[belt,.847,rear,1.165,.13],[roof-.049,.701,back,nose,.127]],glass,42);
+ shell([[roof-.064,.723,back-.032,nose+.037,.141],[roof,.684,back+.023,nose,.149],[roof+.034,.49,back+.165,nose-.151,.087]],paint,41);
+ if(truck){
+  box(0,belt+.003,-1.57,1.63,.019,1.356,black);
+  for(let side of [-1,1])box(side*.862,belt,-1.57,.115,.086,1.37,paint,41);
+ }else if(estate)for(let side of [-1,1])box(side*.576,roof+.058,-.757,.068,.06,1.768,trim);
+ for(let side of [-1,1]){
+  const pt=(x,y,z)=>[x*side,y,z];
+  for(let [z,t,w,c] of [[rear+.087,back+.058,.142,paint],[-.213,-.245,.081,black],[1.081,nose-.08,.084,paint]]){
+   m.quad(pt(.847,belt,z-w),pt(.847,belt,z+w),pt(.71,roof-.047,t+w),pt(.71,roof-.047,t-w),c,41);
+  }
+  m.beam(pt(.856,belt,1.05),pt(.856,belt,rear+.09),.028,.037,silver);
+  box(.936*side,belt-.065,.84,.235,.049,.055,trim);
+  box(1.062*side,belt+.024,.84,.183,.124,.155,paint,41);
+  box(1.062*side,belt+.024,.753,.162,.098,.023,silver);
+  box(.957*side,.348,0,.034,.114,1.91,trim);
+  for(let j of (truck?[0]:[-.965,0])){
+   box(.96*side,belt-.137,j,.032,.036,.172,silver);
+   m.beam(pt(.966,belt-.107,j-.205),pt(.941,.413,j-.179),.011,.011,trim);
+  }
+  for(let j of [-1,1]){
+   const z=j*(truck?1.537:1.388);
+   for(let i=0;i<14;i++){
+    const a=(n,t)=>pt(.978,.337+t*sin(PI*n/14),z+t*cos(PI*n/14));
+    m.quad(a(i,.333),a(i+1,.333),a(i+1,.391),a(i,.391),trim);
+   }
+  }
+  box(side*.618,belt-.259,end-.038,.353,.169,.101,black);
+  box(side*.618,belt-.241,end+.018,.312,.085,.024,cream,43);
+  box(side*.795,belt-.257,end+.013,.042,.093,.02,'ffc34b',43);
+  box(side*.658,belt-.209,-end+.04,.328,.167,.112,'84101a');
+  box(side*.658,belt-.193,-end-.019,.307,.065,.015,'ff2410',43);
+  box(side*.678,.314,-end-.003,.208,.037,.024,'dc1b12');
+  box(side*.632,.35,end-.005,.22,.053,.04,'dadcde');
+ }
+ box(0,belt-.267,end,.863,.214,.033,black);
+ for(let i=0;i<4;i++)box(0,belt-.34+i*.046,end+.018,.791,.014,.017,'6b777c');
+ box(0,belt-.266,end+.043,.084,.085,.025,silver);
+ box(0,.308,end,1.061,.142,.023,black);
+ box(0,.607,-end,.457,.188,.058,trim);
+ for(const [y,z,dir] of [[.438,end+.047,1],[.607,-end-.036,-1]]){
+  box(0,y,z,.344,.131,.019,'e9e6d2');
+  for(let i=0;i<6;i++)box(-.113+i*.045,y,z+.014*dir,.022,.052,.008,'424c62');
+ }
+ return m;
+}
+function roadWheel(){
+ const m=new Mesh();
+ m.tube([-.123,0,0],[.123,0,0],.337,.337,'14141a',24);
+ for(const side of [-1,1]){
+  const p=(a,r,x)=>[x*side,sin(a)*r,cos(a)*r];
+  m.tube(p(0,0,.123),p(0,0,.134),.235,.23,'777983',22);
+  m.tube(p(0,0,.134),p(0,0,.137),.197,.201,'242432',20);
+  for(let j=0;j<7;j++){
+   const a=j*TAU/7;
+   m.quad(p(a-.3,.052,.144),p(a+.3,.052,.144),p(a+.32,.212,.14),p(a+.1,.212,.14),'d2d1c4',41);
+  }
+  m.tube(p(0,0,.138),p(0,0,.146),.065,.065,'bfc6c8');
+ }
+ return m;
+}
+function trafficScene(render){
+ const root=new T.Group(),cache=new Map(),mat=render.lib.surface('auto');
+ const wheel=meshFrom(roadWheel().data);
+ const boulder=new Mesh();granite(boulder,[0,0,0],1.23,3171,true);
+ const rock=meshFrom(boulder.data),stone=render.lib.surface('earth');
+ render.scene.add(root);
+ function vehicle(q){
+  const key=q.model+'-'+q.color;
+  if(cache.has(key))return cache.get(key);
+  const obj=new T.Group(),wheels=[];
+  const body=new T.Mesh(meshFrom(coachwork(q.model,q.color).data),mat);
+  obj.add(body);
+  for(let j of [-1,1])for(let side of [-1,1]){
+   const w=new T.Mesh(wheel,mat);
+   w.position.set(side*.865,.337,(q.model===2?1.537:1.388)*j);
+   obj.add(w);wheels.push(w);
+  }
+  const brake=new Mesh();
+  for(const h of [-1,1]){
+   const p=(x,y)=>[x*h,y,-q.half-.036],b=q.model===2?.83:q.model===1?.76:.661;
+   brake.quad(p(.504,b),p(.81,b),p(.81,b+.057),p(.504,b+.057),'ff200a',44);
+  }
+  const stop=new T.Mesh(meshFrom(brake.data),mat);obj.add(stop);
+  obj.userData={wheels,stop};root.add(obj);cache.set(key,obj);return obj;
+ }
+ const rocks=Array.from({length:2},()=>{
+  const group=new T.Group();root.add(group);
+  for(let i=0;i<14;i++)group.add(new T.Mesh(rock,stone));
+  return group;
+ });
+ function update(road,world,s,f,menu){
+  for(const child of root.children)child.visible=false;
+  root.visible=!!road.c.hard;
+  const shade=[render.uniforms.carA,render.uniforms.carB,render.uniforms.carC];
+  for(let u of shade)u.value.set(-1e4,-1e4,0,1);
+  if(!root.visible)return;
+  let index=0;
+  for(const q of world.cars){
+   if(menu&&q!==world.cars[0])continue;
+   const at=menu?22:mix(q.prev,q.s,f);
+   if(at<s-18||at>s+215||at>road.c.len+45)continue;
+   const car=vehicle(q),p=road.at(at),o=road.pos(at,q.x);
+   const z=unit(mul(sub(road.pos(at+1.35,q.x),road.pos(at-1.35,q.x)),q.dir));
+   const up=unit(cross(z,mul([cos(p.a),p.b,-sin(p.a)],q.dir))),right=cross(up,z);
+   car.visible=true;car.position.fromArray(o);
+   car.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(...[right,up,z].map(v=>new T.Vector3(...v))));
+   const wheels=car.userData.wheels;
+   for(const w of wheels){w.rotation.order='YXZ';w.rotation.x=q.spin;w.rotation.y=w.position.z>0?p.k*q.dir*2.76:0}
+   car.userData.stop.visible=q.braking;
+   if(index<3)shade[index++].value.set(o[0],o[2],sin(p.a),cos(p.a));
+  }
+  for(const [i,q] of world.falls.entries()){
+   if(q.age<0||q.done)continue;
+   const group=rocks[i];group.visible=true;
+   const x=mix(q.prev,q.x,f),t=q.age;
+   group.children.forEach((mesh,j)=>{
+    const a=j?x-(.7+1.67*noise(j))*min(t,1):x;
+    const h=j?.08+abs(sin(t*6+j*2.3))*max(0,1.8-t)*noise(j+8)+max(0,.72-t)*3:q.y;
+    mesh.position.fromArray(road.pos(q.s+(j?sin(j*31)*min(1.75,t*1.28):0),a,h));
+    mesh.scale.setScalar(j?.04+.082*noise(j*41):q.r);
+    mesh.rotation.set(t*3.46,j*1.73+t*2,-t*6.14);
+   });
+  }
+ }
+ return {root,update};
+}
+
 // @module pipeline
 'use strict';
 // One Three.js scene and one TSL material graph for the WebGPU and WebGL 2 backends.
@@ -2983,8 +3481,8 @@ function inputs(){
  const uni={noiseTex,faults:faultAtlas(),foliage:bitmap(vegetationAtlas()),ink:bitmap(insignia()),asphalt:bitmap(pavement(),true)};
  for(let name of ['eye','forward','up','side','sun','lx','ly','mount','actor','prevEye','prevF','prevX','prevY','haze','high'])uni[name]=S.uniform(new T.Vector3());
  for(let name of ['lens','prevLens','pixel'])uni[name]=S.uniform(new T.Vector2());
- for(let name of ['boardA','boardB','bodyA','bodyB'])uni[name]=S.uniform(new T.Vector4());
- for(let name of ['tick','biome','shutter','fade','grainSize','actorSize'])uni[name]=S.uniform(0);
+ for(let name of ['boardA','boardB','bodyA','bodyB','carA','carB','carC'])uni[name]=S.uniform(new T.Vector4());
+ for(let name of ['tick','biome','canyon','shutter','fade','grainSize','actorSize'])uni[name]=S.uniform(0);
  const irradiance=new T.DataTexture(new Uint8Array(probeWidth*12),probeWidth,3);
  irradiance.magFilter=irradiance.minFilter=T.LinearFilter;
  uni.reef=new T.DataTexture(new Uint8Array(512*1088*4),512,1088);
@@ -3196,13 +3694,36 @@ function shaderSet(u){
      stone=mix(stone.mul(rib.r.mul(.77).add(.58)),scrub,sm(.52,.91,eroded));
     }
     const rust=mix(vec3(.38,.172,.135),vec3(.67,.368,.206),strata.mul(.71).add(.21).add(sin(W.y.mul(.139).add(strata.mul(4))).mul(.068)));
-    stone=select(desert,rust,select(coast,key==='hills'?stone:stone.mul(vec3(.83,.84,1.025)),mix(stone,vec3(.964,.949,.931),frost)));
+    const dryRange=mix(stone.mul(vec3(1.32,1.03,.97)),rust,sm(.039,.76,strata).mul(.48));
+    stone=select(desert,mix(rust,dryRange,u.canyon),select(coast,key==='hills'?stone:stone.mul(vec3(.83,.84,1.025)),mix(stone,vec3(.964,.949,.931),frost)));
     const sunward=mix(vec3(1.29,1.075,.834),vec3(1.53,.823,.468),u.sunset);
     const shade=mix(vec3(.54,.647,.854),vec3(.559,.486,.755),u.sunset);
     const ambient=mix(shade,sunward,lit);
     const ridges=stone.mul(ambient).mul(ravine.mul(.86).add(.97)).mul(rib.a.mul(.34).add(.696));
     const glowLine=sm(.17,.79,frost).mul(pow(max(0,dot(ray,sun)),6)).mul(u.sunset);
-    color=ridges.add(vec3(.168,.069,.031).mul(glowLine));scatter=key==='ridge'?.000099:.000334;
+    color=ridges.add(vec3(.168,.069,.031).mul(glowLine));scatter=key==='ridge'?u.canyon.mul(.000056).add(.000099):.000334;
+   }else if(key==='city'){
+    const tile=S.fract(W.xz.div(vec2(78,88)));
+    const roads=min(abs(tile.x.sub(.52)),abs(tile.y.sub(.53)));
+    const zone=sm(270,808,W.x).mul(sm(3000,3590,W.z).oneMinus());
+    const street=sm(.008,.046,roads).oneMinus().mul(grain(W.xz.mul(.023)));
+    const lane=zone.mul(street.mul(.64).add(sm(.73,.99,grain(W.xz.mul(.194))).mul(.49)));
+    const t=vec2(W.x.add(W.z).mul(.205),W.y.mul(.216)),f=S.fract(t);
+    const grid=sm(.04,.17,f.x).mul(sm(.17,.36,f.y)).mul(sm(.82,.96,f.y).oneMinus());
+    const lit=sm(.713,.98,grain(S.floor(t).mul(2.5)));
+    const normal=diffuse.mul(.48).add(.516);
+    const facade=tint.mul(normal).mul(grid.mul(-.22).add(1)).add(vec3(1,.62,.22).mul(grid).mul(lit).mul(.73));
+    const streets=mix(vec3(.242,.188,.224),vec3(.966,.619,.287),lane).mul(cloud(W.xz.mul(.05)).mul(.86).add(.63));
+    color=select(type.equal(20),streets,facade);scatter=.000337;
+   }else if(key==='auto'){
+    const edge=pow(view.oneMinus(),3.8),glass=type.equal(42);
+    const env=u.environment.sample(envUV(ref)).rgb;
+    const sheen=pow(max(dot(ref,sun),0),91).mul(1.6).mul(vis);
+    const coat=tint.mul(skyLight.mul(.89).add(warm.mul(diffuse).mul(vis).mul(1.04)));
+    const spec=env.mul(edge.mul(.43).add(.071)).mul(u.reflect).add(warm.mul(sheen));
+    const window=tint.mul(.42).add(mix(vec3(.043,.063,.073),env,skyshine).mul(edge.mul(.32).add(.38)));
+    color=select(glass,window.add(spec),select(type.equal(41),coat.add(spec),coat));
+    color=select(type.greaterThanEqual(43),tint.mul(select(type.equal(44),3.2,1.75)),color);
    }else if(key==='mesa'){
     const q=vec2(W.z.add(W.x.mul(1.43)),W.y),sand=cloud(q.mul(vec2(2.4,.37))),seam=cloud(q.mul(vec2(.017,1.82)));
     const rust=mix(vec3(.42,.18,.118),vec3(.76,.444,.25),sm(.11,.84,sand.mul(.58).add(seam.mul(.42))));
@@ -3318,7 +3839,12 @@ function shaderSet(u){
     const gloss=u.environment.sample(envUV(reflect(ray,roughN))).rgb;
     color=mix(color,color.mul(.61).add(gloss.mul(.245).mul(u.reflect)).add(ripples.mul(.064)),film);
     color=color.add(probe.rgb.mul(probe.a.oneMinus()).mul(.153).mul(u.gi).mul(select(type.equal(1),1,0)));
-    color=color.mul(max(wheels,prone).oneMinus());
+    const carShade=q=>{
+     const rel=W.xz.sub(q.xy),front=abs(dot(rel,q.zw)),side=abs(rel.x.mul(q.w).sub(rel.y.mul(q.z)));
+     return sm(.59,1.29,side).oneMinus().mul(sm(1.31,2.63,front).oneMinus()).mul(.56);
+    };
+    const cars=max(max(carShade(u.carA),carShade(u.carB)),carShade(u.carC));
+    color=color.mul(max(cars,max(wheels,prone)).oneMinus());
    }else if(key==='earth'){
     // Project the rock along all three axes and perturb the real shelf normal.
     // This preserves the scale of the stone on both steep faces and flat ledges.
@@ -3343,7 +3869,7 @@ function shaderSet(u){
     const soils=select(chip,float(.14),tint.x);
     const strata=cap.add(mineral.sub(.5).mul(.53)).add(slabs.r.sub(.5).mul(.46)).add(soils.sub(.58).mul(.58));
     const field=texture(u.faults,q.mul(vec2(.017,.027)));
-    const grass=sm(.54,.85,strata.add(field.r.sub(.48).mul(.49))).mul(select(desert,.048,1)).mul(select(chip,.6,1));
+    const grass=sm(.54,.85,strata.add(field.r.sub(.48).mul(.49))).mul(select(desert,u.canyon.mul(.52).add(.048),1)).mul(select(chip,.6,1));
     const moss=mix(vec3(.086,.131,.056),vec3(.386,.394,.174),sm(.27,.72,weather.add(mineral.sub(.5).mul(.56))));
     const leaf=moss.mul(micro.r.mul(.76).add(.54).add(vein.mul(.23)));
     const albedo=mix(rock,leaf,grass).mul(field.r.mul(.85).add(.59)).mul(field.a.mul(.48).add(.56));
@@ -3360,12 +3886,12 @@ function shaderSet(u){
    color=soften(color,ray,d,scatter);
    color=color.add(vec3(.166,.089,.03).mul(glow).mul(sm(2,77,d).mul(.93).add(.07)));
    // The fourth channel holds linear view depth, with a negative sign for moving subjects.
-   return vec4(color,rider?depth.negate():depth);
+   return vec4(color,rider||key==='auto'?depth.negate():depth);
   })();
   // A second full-resolution attachment stores per-mesh motion vectors on
   // dynamic subjects and surface normals/reflectance on static geometry.
   let extra=vec4(0);
-  if(rider)extra=vec4(S.velocity,0,1);
+  if(rider||key==='auto')extra=vec4(S.velocity,0,1);
   if(key==='water'||key==='road'){
    const normal=normalize(S.cross(S.dFdx(W),S.dFdy(W)));
    const up=select(normal.y.greaterThanEqual(0),normal,normal.negate());
@@ -3425,6 +3951,7 @@ class Renderer{
   this.scene.add(this.sky);
   this.groups=[];this.templates={};this.part=null;
   const base=lib.surface('suit');
+  this.motor=trafficScene(this);
   this.subjects=[false,true].map((bot)=>{
    let board=boardAsset(base,bot),rider=racerAsset(base,bot);
    this.scene.add(board.root,rider.root);
@@ -3479,7 +4006,7 @@ class Renderer{
   this.r.setRenderTarget(map);this.r.setClearColor(0xffffff,1);
   this.r.render(this.scene,cam);
  }
- render(cam,r,kai,menu,time,blur,reset,fx){
+ render(cam,r,kai,menu,time,blur,reset,fx,traffic,f){
   const road=this.road,id=road.c.seed,s=r.s,scene=this.scene,c=this.camera,rr=this.r,u=this.uniforms;
   rr.info.reset();
   const resetFrame=!this.old;
@@ -3506,7 +4033,7 @@ class Renderer{
   u.temporal.value=tune.temporal&&!resetFrame&&!jumpView&&dt<.12&&dt>0?1:0;
   const origin=road.pos(s,r.x),facing=road.at(s).a+r.yaw;
   u.wake.value.set(origin[0],origin[2],sin(facing),cos(facing));
-  u.tick.value=time;u.biome.value=id;u.fade.value=reset;
+  u.tick.value=time;u.biome.value=id;u.canyon.value=Number(!!road.c.hard);u.fade.value=reset;
   this.key.position.copy(u.sun.value);
   c.position.fromArray(cam.eye);c.up.fromArray(cam.up);c.lookAt(V3(add(cam.eye,cam.forward)));
   c.fov=atan(1/cam.lens[1])*360/PI;c.aspect=cam.lens[1]/cam.lens[0];
@@ -3517,7 +4044,7 @@ class Renderer{
   const lightX=unit(cross(U,cam.sun)),lightY=cross(cam.sun,lightX);
   u.lx.value.fromArray(lightX);u.ly.value.fromArray(lightY);
   for(let i=0;i<2;i++){
-   const state=i?kai:r,objects=this.subjects[i],visible=i?(!menu&&kai.s>s-8&&kai.s<s+151&&!kai.finish):true;
+   const state=i?kai:r,objects=this.subjects[i],visible=i?(!road.c.hard&&!menu&&kai.s>s-8&&kai.s<s+151&&!kai.finish):true;
    const shade=i?u.boardB:u.boardA,fallen=i?u.bodyB:u.bodyA;
    fallen.value.set(-1e4,-1e4,0,1);
    objects.visible=visible;
@@ -3538,6 +4065,7 @@ class Renderer{
    }else shade.value.set(-1e4,-1e4,0,1);
    objects.rider.root.visible=objects.board.root.visible=false;
   }
+  this.motor.root.visible=false;
   this.sky.visible=this.marks.visible=false;
   const part=floor(s/7);
   if(this.part!==part){
@@ -3555,6 +4083,7 @@ class Renderer{
    this.lightMap(u.farMap,this.farCam,u.mount.value,270,u.sun.value);
   }
   this.statics.visible=false;
+  this.motor.update(road,traffic,s,f,menu);
   for(let obj of this.subjects)obj.rider.root.visible=obj.board.root.visible=obj.visible;
   u.actor.value.fromArray(road.pos(s+1.8));
   scene.overrideMaterial=this.lib.shadows[2];
@@ -3688,7 +4217,7 @@ function recordClip(){
    if(!chunks.length){notify('No frames captured');return}
    if(clipUrl)URL.revokeObjectURL(clipUrl);
    clipUrl=URL.createObjectURL(new Blob(chunks,{type:mime}));
-   const save=$('saveClip');save.href=clipUrl;save.download='Afterglow-'+courses[track].name.replaceAll(' ','-')+(mime.includes('mp4')?'.mp4':'.webm');
+   const save=$('saveClip');save.href=clipUrl;save.download='Afterglow-'+route.c.name.replaceAll(' ','-')+(mime.includes('mp4')?'.mp4':'.webm');
    ui('clip',true);if(mode==='ride')notify('Clip ready · P to view');
   };
   capture.start();ui('recording',true);
@@ -3717,6 +4246,19 @@ function routeHUD(){
   ctx.fillStyle='#ffad33';ctx.strokeStyle='#2d221b';ctx.lineWidth=1.42;
   ctx.beginPath();ctx.arc(v[0],v[1],4.5,0,TAU);ctx.fill();ctx.stroke();
  }
+ // A short-range glimpse of a vehicle entering a blind turn.
+ for(const car of traffic.cars){
+  const d=car.s-s;if(d<0||d>96)continue;
+  const v=points[round((d+17)/2.5)];if(!v)continue;
+  ctx.fillStyle=car.dir<0?'#ff6849':'#66d4ff';ctx.strokeStyle='#291720';ctx.lineWidth=1.3;
+  ctx.beginPath();ctx.arc(v[0],v[1],3.9,0,TAU);ctx.fill();ctx.stroke();
+ }
+ for(const item of traffic.falls){
+  const d=item.s-s;if(!route.c.hard||item.age<0||item.done||d<0||d>70)continue;
+  const v=points[round((d+17)/2.5)];if(!v)continue;
+  ctx.beginPath();ctx.moveTo(v[0],v[1]-6);ctx.lineTo(v[0]+6,v[1]+5);ctx.lineTo(v[0]-6,v[1]+5);ctx.closePath();
+  ctx.fillStyle='#ffb128';ctx.fill();ctx.strokeStyle='#361d1b';ctx.lineWidth=1.4;ctx.stroke();
+ }
  ctx.translate(78+r.x*.685,125);ctx.rotate(r.yaw);
  ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(-7,7);ctx.lineTo(0,4);ctx.lineTo(7,7);ctx.closePath();
  ctx.fillStyle='#ffb439';ctx.fill();ctx.strokeStyle='#281d1c';ctx.lineWidth=1.5;ctx.stroke();
@@ -3735,7 +4277,7 @@ let motion=true;
 const backend=gpu.backend.isWebGPUBackend?'WebGPU':'WebGL 2';
 $('backend').textContent='Three.js  ·  '+backend;
 canvas.dataset.renderer=backend;
-let track=0,route,player,kai,mode='menu',time=0,elapsed=0,low=false;
+let track=0,easyCourse=2,traffic,route,player,kai,mode='menu',time=0,elapsed=0,low=false;
 let aspect=1;
 function displayRider(){
  // Keep the whole deck in view between the phone and wide desktop layouts.
@@ -3749,19 +4291,28 @@ function resize(){
 }
 addEventListener('resize',resize);resize();
 function choose(i){
- track=(i+3)%3;
- route=makeRoute(courses[track]);player=rider();kai=rider(true);
+ track=(i+4)%4;
+ const hard=track===3;
+ if(!hard)easyCourse=track;
+ route=makeRoute(hard?canyon:courses[track]);player=rider();kai=rider(true);
+ $('hard').setAttribute('aria-pressed',hard);$('easy').setAttribute('aria-pressed',!hard);
+ $('series').textContent=hard?'Canyon Run':'Downhill Racing';
+ $('tagline').textContent=hard?'Two-way traffic. Watch for rockfalls.':'Beat Kai from summit to valley.';
+ document.querySelector('.chooser').classList.toggle('canyon',hard);
+ for(const key of ['prev','next','points'])ui(key,!hard);
+ $('botMark').style.display=hard?'none':'';
+ traffic=makeTraffic(route,4);
  displayRider();
  buildMountain(draw,route);
  $('name').textContent=route.c.name;
  $('facts').textContent=(route.length/1609.344).toFixed(2)+' mi  ·  '+distFt(route.drop)+' ft drop';
 }
-choose(2);
+choose(3);
 function paint(){
  const f=clamp(accum/STEP),a=mode==='ride'?interpolated(player,f):player,b=mode==='ride'?interpolated(kai,f):kai;
  let menu=mode==='menu'||mode==='help',cam=view(a,route,aspect,time,menu,low,mode==='count'?clamp((countdown-.52)/1.63):0);
  if(!menu)hud(cam);
- draw.render(cam,a,b,menu,time+(mode==='ride'?(f-1)*STEP:0),mode==='ride'&&motion,menu?0:player.reset,effects);
+ draw.render(cam,a,b,menu,time+(mode==='ride'?(f-1)*STEP:0),mode==='ride'&&motion,menu?0:player.reset,effects,traffic,f);
 }
 const keys=new Set(),touchKeys=new Map(),pads=[...document.querySelectorAll('[data-key]')];
 const touchMode=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
@@ -3769,8 +4320,8 @@ const marked=(id,v)=>{const el=$(id);if(el.textContent!==String(v))el.textConten
 const timeStr=seconds=>floor(seconds/60)+':'+(floor(seconds*100)%6000/100).toFixed(2).padStart(5,'0');
 const mph=v=>round(v*2.236936);
 let stored={},prePause,accum=0,countdown=0,noticeUntil=0,last=performance.now(),frameTime=0,currentDigit=-1,marks=[],everTouch=touchMode;
-try{stored=JSON.parse(localStorage.getItem('afterglow.rush.v1'))||{};low=stored.low===true;motion=stored.blur??motion}catch{}
-function save(){try{localStorage.setItem('afterglow.rush.v1',JSON.stringify(stored))}catch{}}
+try{stored=JSON.parse(localStorage.getItem('afterglow.canyon.v1'))||{};low=stored.low===true;motion=stored.blur??motion}catch{}
+function save(){try{localStorage.setItem('afterglow.canyon.v1',JSON.stringify(stored))}catch{}}
 function record(){
  const best=stored['record'+track];
  marked('record',best?'Personal best  '+timeStr(best):'');
@@ -3851,8 +4402,10 @@ function audioFrame(){
  audio.bass(f*(.038+.102*clamp(player.accel/3)+.041*rattle+.025*player.stress),58+v*.77);
  audio.cloth(f*(.026+.041*abs(player.body.rollRate)),1120+244*sin(time*9),pan);
  audio.breath(f*(.019+.023*abs(player.lean))*max(0,sin(time*3.83))**2,586+69*sin(time*3.83));
- const dx=kai.x-player.x,dz=kai.s-player.s,d=max(1,hypot(dx,dz)),closing=(v-kai.v)*dz/d;
- audio.rival(!active||kai.finish?0:clamp(kai.v/24)*.22/(1+.073*d*d),(91+8*kai.v)*343/(343-closing),dx/d);
+ const other=route.c.hard?traffic.cars.reduce((a,b)=>abs(a.s-player.s)<abs(b.s-player.s)?a:b):kai;
+ const dx=other.x-player.x,dz=other.s-player.s,d=max(1,hypot(dx,dz)),closing=(v-other.v*(other.dir||1))*dz/d;
+ const vol=route.c.hard?.67/(1+.018*d*d):clamp(kai.v/24)*.22/(1+.073*d*d);
+ audio.rival(!active||other.finish?0:vol,(91+8*other.v)*343/(343-closing),dx/d);
  if(active&&player.landing>audio.landing+.19)audio.transient(.75*player.landing,270+player.landing*174,.06);
  audio.landing=player.landing;
  if(active&&w.bridge&&floor(player.s/12)!==audio.joint)audio.transient(.14*f,362,0);
@@ -3883,13 +4436,15 @@ function screenMode(next){
 }
 function menu(i=track){
  if(i!==track)choose(i);
- else{player=rider();displayRider();kai=rider(true)}
+ else{player=rider();displayRider();kai=rider(true);traffic=makeTraffic(route,4)}
  marks=[];record();screenMode('menu');
 }
 const profileAt=s=>[5+290*s/route.c.len,6-28*route.at(s).Y/route.drop];
 function start(){
  if(capture)recordClip();
  resetKeys();draw.wake.clear();player=rider();kai=rider(true);elapsed=0;accum=0;marks=[];
+ traffic=makeTraffic(route,Math.random()*1e5);
+ if(route.c.hard)player.x=player.body.x=2.09;
  countdown=2.15;currentDigit=-1;noticeUntil=0;last=performance.now();
  let profile=Array.from({length:81},(_,i)=>profileAt(route.c.len*i/80).join(','));
  $('profile').setAttribute('d','M'+profile.join(' L'));
@@ -3902,7 +4457,7 @@ function panel(type){
  const won=!kai.finish||player.finish<kai.finish;
  screenMode(type);
  marked('context',help?'Afterglow':route.c.name);
- marked('title',help?'How to ride':end?(won?'You win':'Kai wins'):'Paused');
+ marked('title',help?'How to ride':end?(route.c.hard?'Canyon cleared':won?'You win':'Kai wins'):'Paused');
  let lines=[],caption='';
  if(end){
   let key='record'+track;
@@ -3917,6 +4472,14 @@ function panel(type){
  }else{
   lines=[['Ride time',timeStr(elapsed)],['Descent',distFt(max(0,-route.at(player.s).Y))+' / '+distFt(route.drop)+' ft'],['Gates',player.hits+' / '+route.gates.length]];
   caption='Hold Space to plant your glove. Water cuts grip. Loose ground pulls the board sideways and rocks can catch a wheel.';
+ }
+ if(route.c.hard){
+  if(help)caption='Ride on the right. Red dots mark oncoming cars, blue dots travel downhill. Brake before tight turns. Hold Space to slide and steer to plant a glove. Watch the uphill side for falling rocks.';
+  else{
+   lines=lines.filter(([k])=>k!=='Score'&&k!=='Gates');
+   lines.push(['Falls',player.falls]);
+   if(!end)caption='Brake before the hairpins. Red dots are oncoming traffic. Watch for dust from the left and leave room on the open edge.';
+  }
  }
  $('details').replaceChildren();
  for(let [key,value] of lines){
@@ -3947,7 +4510,8 @@ if(!document.fullscreenEnabled)ui('expandButton',false);
 $('start').onclick=$('restart').onclick=start;$('exit').onclick=()=>menu();$('resume').onclick=closePanel;
 $('help').onclick=()=>panel('help');$('pause').onclick=pause;$('camera').onclick=camera;
 $('sound').onclick=sound;$('expandButton').onclick=fullscreen;
-$('next').onclick=()=>menu(track+1);$('prev').onclick=()=>menu(track-1);
+$('easy').onclick=()=>menu(easyCourse);$('hard').onclick=()=>menu(3);
+$('next').onclick=()=>menu((easyCourse+1)%3);$('prev').onclick=()=>menu((easyCourse+2)%3);
 function updateMotion(){marked('motionState',motion?'On':'Off');$('motion').setAttribute('aria-pressed',motion)}
 function toggleBlur(){motion=!motion;tune.blur=motion;stored.blur=motion;save();updateMotion();if(mode==='ride')notify(motion?'Motion blur on':'Motion blur off')}
 $('motion').onclick=toggleBlur;
@@ -4002,9 +4566,9 @@ function hud(cam){
  const loose=player.board.grit>.12,terrain=player.surface.stone?player.surface.kind.toUpperCase():'GRAVEL';
  marked('action',player.body.free?'RECOVERING':!player.body.grounded?'AIRBORNE':loose?terrain+(player.instability>.66?' · UNSTABLE':player.board.wash>.34?' · SKID':''):slick?'WET'+(action?' · '+action:''):action);
  marked('score',floor(player.score).toLocaleString('en-US'));marked('gateCount',player.hits+' / '+route.gates.length+' gates');
- marked('clock',timeStr(elapsed));marked('place',player.s>=kai.s?'1 / 2':'2 / 2');
+ marked('clock',timeStr(elapsed));marked('place',route.c.hard?floor(100*player.s/route.c.len)+'%':player.s>=kai.s?'1 / 2':'2 / 2');
  let gap=abs(p.L-q.L);
- marked('gap',gap<.7?'Side by side':distFt(gap)+' ft '+(player.s>kai.s?'ahead':'behind'));
+ marked('gap',route.c.hard?((route.length-p.L)/1609.344).toFixed(2)+' mi left':gap<.7?'Side by side':distFt(gap)+' ft '+(player.s>kai.s?'ahead':'behind'));
  for(let [id,r] of [['youMark',player],['botMark',kai]]){
   const [x,y]=profileAt(r.s);$(id).setAttribute('cx',x);$(id).setAttribute('cy',y);
  }
@@ -4017,7 +4581,7 @@ function hud(cam){
  ui('corner',!!warning);marked('corner',warning);
  let d=sub(route.pos(kai.s,kai.x,2.19-kai.tuck*.35),cam.eye),depth=dot(d,cam.forward);
  let nx=dot(d,cam.side)*cam.lens[0]/depth,ny=dot(d,cam.up)*cam.lens[1]/depth;
- let label=mode!=='count'&&depth>2.6&&abs(nx)<.94&&ny<.55&&ny>-.72&&!kai.finish&&gap<51&&kai.s>player.s-2;
+ let label=!route.c.hard&&mode!=='count'&&depth>2.6&&abs(nx)<.94&&ny<.55&&ny>-.72&&!kai.finish&&gap<51&&kai.s>player.s-2;
  ui('kai',label);
  if(label){$('kai').style.left=(50+50*nx)+'%';$('kai').style.top=(50-50*ny)+'%'}
 }
@@ -4030,8 +4594,13 @@ function step(){
   if(countdown<=0){screenMode('ride');notify('Go!','count');tone(704,.23)}
  }else if(mode==='ride'){
   runRace(player,route,input(),elapsed,notify);
-  runRace(kai,route,pilot(kai,route),elapsed,notify);
-  contact(player,kai,route);elapsed+=STEP;draw.wake.step(player,route,time);
+  if(route.c.hard){
+   advanceTraffic(route,traffic,player,notify);
+   for(const q of traffic.falls)if(q.age>=0&&!q.done&&draw.wake.rockfall(route,q,time)&&audio?.enabled)
+    audio.transient(.64/(1+.003*(q.s-player.s)**2),194+50*q.bounces,clamp((q.x-player.x)/4,-1,1));
+  }
+  else{runRace(kai,route,pilot(kai,route),elapsed,notify);contact(player,kai,route)}
+  elapsed+=STEP;draw.wake.step(player,route,time);
   if(!player.body.free&&player.body.grounded&&player.board.grit<.14&&player.board.film<.24&&player.slip>.36&&player.v>4&&(!marks.length||player.s-marks.at(-1).s>.26))
    marks.push({s:player.s,x:player.x,t:time});
   while(marks.length&&marks[0].s<player.s-9)marks.shift();
